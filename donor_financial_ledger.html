@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerFlow — Donor & Financial Ledger</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono for tabular numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          boxShadow: {
+            'saas': '0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.03)',
+            'saas-lg': '0 10px 30px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -3px rgba(15, 23, 42, 0.04)',
+          },
+          colors: {
+            canvas: '#f4f6fb',
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth custom scrollbar & tabular numerals for financial precision */
+    body {
+      background-color: #f4f6fb;
+      color: #0f172a;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Glassmorphic Header */
+    .glass-header {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Modern Spreadsheet Grid Styles */
+    .sheet-table {
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .sheet-cell {
+      border: 1px solid #e2e8f0;
+      position: relative;
+      background: #ffffff;
+      transition: background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .sheet-cell:focus-within {
+      outline: 2px solid #4f46e5;
+      outline-offset: -2px;
+      z-index: 10;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.08);
+    }
+    .sheet-header-cell {
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      color: #64748b;
+      font-weight: 600;
+      user-select: none;
+    }
+    .sheet-header-active {
+      background-color: #eef2ff !important;
+      color: #4f46e5 !important;
+      font-weight: 700 !important;
+    }
+    .sheet-row-num {
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      color: #94a3b8;
+      font-size: 11px;
+      text-align: center;
+      user-select: none;
+    }
+    .sheet-row-active .sheet-row-num {
+      background-color: #eef2ff;
+      color: #4f46e5;
+      font-weight: 700;
+    }
+
+    /* Modern Pill-shaped dropdown chip for Spreadsheet Data Validation */
+    .sheet-pill-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      border-radius: 9999px;
+      padding: 4px 28px 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      width: 100%;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23475569'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      transition: all 0.15s ease;
+    }
+    .sheet-pill-select:hover {
+      background-color: #e2e8f0;
+      border-color: #cbd5e1;
+    }
+    .sheet-pill-select:focus {
+      outline: none;
+      background-color: #eef2ff;
+      border-color: #4f46e5;
+      color: #312e81;
+    }
+    .sheet-pill-empty {
+      background-color: #f8fafc;
+      color: #64748b;
+      font-weight: 500;
+      border: 1px dashed #cbd5e1;
+    }
+
+    /* Clean inline spreadsheet inputs */
+    .sheet-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 7px 12px;
+      font-size: 13.5px;
+      color: #0f172a;
+    }
+    .sheet-input:focus {
+      outline: none;
+    }
+
+    /* Hide native number spin buttons for cleaner spreadsheet cells */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Modern Summary Report Pill Selectors */
+    .report-pill-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #f8fafc;
+      color: #0f172a;
+      border-radius: 9999px;
+      padding: 6px 32px 6px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      text-align: center;
+      text-align-last: center;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='%234f46e5'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: all 0.15s ease;
+    }
+    .report-pill-select:hover {
+      background-color: #eef2ff;
+      border-color: #a5b4fc;
+    }
+    .report-pill-select:focus {
+      outline: none;
+      background-color: #eef2ff;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    /* Hero Available Cash Card Gradient */
+    .hero-cash-surface {
+      background: linear-gradient(145deg, #ecfdf5 0%, #f0fdf4 45%, #eef2ff 100%);
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#f4f6fb] text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-saas-lg border border-slate-200 max-w-md w-full p-6">
+      <div class="flex items-start gap-3.5">
+        <div id="confirm-icon-wrap" class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="confirm-message" class="mt-1 text-sm text-slate-600">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button type="button" id="confirm-cancel-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+          Cancel
+        </button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition cursor-pointer">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Add Donor Modal (Triggered from Ledger Form) -->
+  <div id="quick-donor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-saas-lg border border-slate-200 max-w-md w-full p-6">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Quick Add to Donor Master</h3>
+        <button type="button" onclick="closeQuickDonorModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="quick-donor-form" class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Donor / Entity Name *</label>
+          <input type="text" id="qd-name" required placeholder="e.g., Al-Khidmat Foundation" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Phone / Contact</label>
+            <input type="text" id="qd-phone" placeholder="+92 300 1234567" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Category</label>
+            <select id="qd-category" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+              <option value="Individual Donor">Individual Donor</option>
+              <option value="Corporate Sponsor">Corporate Sponsor</option>
+              <option value="Grant / Institution">Grant / Institution</option>
+              <option value="Vendor / Payee">Vendor / Payee</option>
+              <option value="Internal / Operations">Internal / Operations</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeQuickDonorModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition cursor-pointer">Save & Select</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modern Glassmorphic Sticky Top Navigation Header -->
+  <header class="glass-header border-b border-slate-200/80 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-emerald-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg font-extrabold text-slate-900 tracking-tight leading-none">LedgerFlow</h1>
+                <span id="live-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
+                  <span id="live-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                  <span id="live-sync-text">Connecting...</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5 font-medium">Live Shared Financial & Donor Ledger</p>
+            </div>
+          </div>
+
+          <!-- Currency Selector (Mobile visible) -->
+          <div class="flex items-center gap-2 lg:hidden">
+            <select id="currency-select-mobile" onchange="changeCurrency(this.value)" aria-label="Currency" class="text-xs font-semibold bg-slate-100/90 border border-slate-200 text-slate-700 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="PKR">PKR (Rs)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="AED">AED</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Center Segmented Pill Tab Switcher -->
+        <nav class="flex items-center p-1 bg-slate-100/90 border border-slate-200/80 rounded-xl self-start lg:self-auto overflow-x-auto max-w-full" aria-label="Tabs">
+          <button type="button" id="tab-btn-summary" onclick="switchTab('summary')" class="tab-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-xs whitespace-nowrap transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+            Summary
+          </button>
+
+          <button type="button" id="tab-btn-ledger" onclick="switchTab('ledger')" class="tab-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" />
+            </svg>
+            Ledger
+            <span id="badge-ledger-count" class="px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-slate-200/80 text-slate-700">0</span>
+          </button>
+
+          <button type="button" id="tab-btn-donors" onclick="switchTab('donors')" class="tab-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+            Donor Master
+            <span id="badge-donor-count" class="px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-slate-200/80 text-slate-700">0</span>
+          </button>
+        </nav>
+
+        <!-- Right Utility Actions: Currency, Export CSV, JSON Backup/Restore, Reset -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="hidden lg:flex items-center gap-1.5">
+            <select id="currency-select" onchange="changeCurrency(this.value)" aria-label="Currency" class="text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-xl px-2.5 py-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+              <option value="PKR">PKR (Rs)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="AED">AED</option>
+            </select>
+          </div>
+
+          <button type="button" onclick="exportSummaryCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-xl shadow-2xs transition cursor-pointer" title="Export current statement to CSV">
+            <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Export CSV
+          </button>
+
+          <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-xl shadow-2xs transition cursor-pointer" title="Download full JSON backup">
+            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Backup JSON
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-xl shadow-2xs transition cursor-pointer" title="Restore data from JSON file">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Restore
+            <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+          </label>
+
+          <button type="button" onclick="promptResetData()" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50/80 hover:bg-rose-100 border border-rose-200/70 rounded-xl transition cursor-pointer" title="Load sample spreadsheet data">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span class="hidden xl:inline">Reset</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: SUMMARY DASHBOARD (MODERN ELEVATED FINANCIAL REPORT)           -->
+    <!-- ===================================================================== -->
+    <section id="view-summary" class="space-y-6">
+      <!-- Elevated Modern Report Container -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-saas p-5 sm:p-8 space-y-7">
+
+        <!-- 1. Top Control Strip: "Ledger for the Month of" + Month/Year Pills + Period Start/End -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <!-- Left: Ledger for the Month of [Dec v] [2026 v] -->
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+              Ledger for the Month of
+            </span>
+            <div class="flex items-center gap-2">
+              <select id="summary-month-select" onchange="handleMonthYearChange()" aria-label="Select Month" class="report-pill-select w-28">
+                <option value="0">Jan</option>
+                <option value="1">Feb</option>
+                <option value="2">Mar</option>
+                <option value="3">Apr</option>
+                <option value="4">May</option>
+                <option value="5">Jun</option>
+                <option value="6">Jul</option>
+                <option value="7">Aug</option>
+                <option value="8">Sep</option>
+                <option value="9">Oct</option>
+                <option value="10">Nov</option>
+                <option value="11">Dec</option>
+              </select>
+              <select id="summary-year-select" onchange="handleMonthYearChange()" aria-label="Select Year" class="report-pill-select w-28">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+            <span id="summary-custom-badge" class="hidden px-2.5 py-1 text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">
+              Custom Range
+            </span>
+          </div>
+
+          <!-- Right: Period Start & End Interactive Date Range Strip + Quick Presets -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex items-center bg-slate-50 border border-slate-200/90 rounded-xl p-1 shadow-2xs">
+              <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-500">Period</span>
+              <label class="group flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200/80 rounded-lg cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition" title="Click to pick custom Start Date">
+                <span class="text-[11px] font-semibold uppercase text-slate-400">Start</span>
+                <span id="summary-start-display" class="font-mono text-xs font-bold text-slate-900 tabular-nums">1-Dec-2026</span>
+                <input type="date" id="summary-from-date" onchange="handleCustomDateChange()" class="sr-only" />
+              </label>
+              <span class="px-1.5 text-slate-400 font-medium">—</span>
+              <label class="group flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200/80 rounded-lg cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition" title="Click to pick custom End Date">
+                <span class="text-[11px] font-semibold uppercase text-slate-400">End</span>
+                <span id="summary-end-display" class="font-mono text-xs font-bold text-slate-900 tabular-nums">31-Dec-2026</span>
+                <input type="date" id="summary-to-date" onchange="handleCustomDateChange()" class="sr-only" />
+              </label>
+            </div>
+
+            <div class="flex items-center gap-1.5 no-print">
+              <button type="button" onclick="setSummaryToCurrentMonth()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 transition cursor-pointer">
+                This Month
+              </button>
+              <button type="button" onclick="setSummaryAllTime()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 transition cursor-pointer">
+                All Time
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Financial Overview Grid (Exact 3-Column Structure: Description | Amount | Available Cash as of Today) -->
+        <div class="rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+          <div class="grid grid-cols-1 md:grid-cols-12">
+            <!-- Left & Middle Columns (8 cols on md+): Description | Amount -->
+            <div class="md:col-span-8 border-b md:border-b-0 md:border-r border-slate-200 bg-white">
+              <table class="w-full border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5 text-left w-[58%]">Description</th>
+                    <th class="py-3.5 px-5 text-right w-[42%]">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  <!-- Row 1: Opening Balance -->
+                  <tr class="hover:bg-slate-50/60 transition">
+                    <td class="py-3.5 px-5 font-bold text-slate-900 flex items-center gap-2.5">
+                      <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                      Opening Balance
+                    </td>
+                    <td id="sum-opening-val" class="py-3.5 px-5 text-right font-mono font-bold text-slate-900 tabular-nums text-[15px]">
+                      0
+                    </td>
+                  </tr>
+                  <!-- Row 2: Inflows -->
+                  <tr class="hover:bg-emerald-50/30 transition">
+                    <td class="py-3.5 px-5 font-medium text-slate-700 flex items-center gap-2.5">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                      Inflows
+                    </td>
+                    <td id="sum-inflows-val" class="py-3.5 px-5 text-right font-mono font-semibold text-emerald-600 tabular-nums text-[15px]">
+                      0
+                    </td>
+                  </tr>
+                  <!-- Row 3: Outflows (Accounting Parentheses) -->
+                  <tr class="hover:bg-rose-50/30 transition">
+                    <td class="py-3.5 px-5 font-medium text-slate-700 flex items-center gap-2.5">
+                      <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                      Outflows
+                    </td>
+                    <td id="sum-outflows-val" class="py-3.5 px-5 text-right font-mono font-semibold text-rose-600 tabular-nums text-[15px]">
+                      (0)
+                    </td>
+                  </tr>
+                  <!-- Row 4: Closing Balance (Highlighted Footer Row) -->
+                  <tr class="bg-slate-50/90 border-t-2 border-slate-200">
+                    <td class="py-4 px-5 font-extrabold text-slate-900 flex items-center gap-2.5">
+                      <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                      Closing Balance
+                    </td>
+                    <td id="sum-closing-val" class="py-4 px-5 text-right font-mono font-extrabold text-slate-900 tabular-nums text-base">
+                      0
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Right Column (4 cols on md+, vertically merged across the 4 rows): Available Cash as of Today -->
+            <div class="md:col-span-4 hero-cash-surface flex flex-col justify-between p-6 text-center">
+              <div class="flex items-center justify-center gap-1.5">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+                  </svg>
+                </span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  Available Cash as of Today
+                </span>
+              </div>
+
+              <div class="my-auto py-4">
+                <div id="sum-available-cash-val" class="text-3xl sm:text-4xl font-extrabold font-mono text-slate-900 tracking-tight tabular-nums">
+                  0
+                </div>
+                <p class="text-[11px] font-medium text-emerald-700 mt-1.5">
+                  Cumulative net cash balance
+                </p>
+              </div>
+
+              <div class="pt-2 border-t border-emerald-900/10 flex items-center justify-center">
+                <button type="button" onclick="switchTab('ledger')" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition cursor-pointer no-print">
+                  <span>Open Ledger Sheet</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Transactions Detail Section -->
+        <div class="space-y-3 pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-base font-bold text-slate-900 tracking-tight">Transactions Detail</h2>
+              <span id="summary-tx-count-pill" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 tabular-nums">
+                0 entries
+              </span>
+            </div>
+            <button type="button" onclick="switchTab('ledger')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-2xs transition cursor-pointer no-print">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              Add Entry
+            </button>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5 w-[42%]">Name</th>
+                    <th class="py-3.5 px-5 text-right w-[22%]">Amount</th>
+                    <th class="py-3.5 px-5 text-right w-[18%]">Date</th>
+                    <th class="py-3.5 px-5 text-left w-[18%] hidden sm:table-cell">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="summary-detail-rows" class="divide-y divide-slate-100 text-sm bg-white">
+                  <!-- Populated dynamically by renderSummary() -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: LEDGER (MODERNIZED GOOGLE SHEETS INLINE ENTRY GRID)            -->
+    <!-- ===================================================================== -->
+    <section id="view-ledger" class="hidden space-y-4">
+      <!-- Top Spreadsheet Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-saas flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="focusNewEntryRow()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-2xs transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            New Row
+          </button>
+
+          <button type="button" onclick="openQuickDonorModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition cursor-pointer">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+            </svg>
+            + Add Donor to Master
+          </button>
+
+          <div class="hidden sm:flex items-center gap-2 ml-1 text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80">
+            <span class="font-semibold text-emerald-600">+ Positive</span> = Inflow
+            <span class="text-slate-300">|</span>
+            <span class="font-semibold text-rose-600">− Negative (e.g. -6000)</span> = Outflow
+          </div>
+        </div>
+
+        <!-- Search & Sort Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:flex-initial">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input type="text" id="ledger-search" oninput="renderLedgerSheet()" placeholder="Filter sheet by name or remarks..." class="w-full sm:w-56 pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+
+          <select id="ledger-sort" onchange="renderLedgerSheet()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 text-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="sheetOrder">Order: Sheet Entry</option>
+            <option value="dateAsc">Sort: Date (Oldest First)</option>
+            <option value="dateDesc">Sort: Date (Newest First)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Modernized Spreadsheet Container -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-saas overflow-hidden">
+        <!-- Formula / Active Cell Bar -->
+        <div class="flex items-center border-b border-slate-200 bg-slate-50/70 px-3 py-2 text-xs gap-2.5">
+          <div id="sheet-active-cell-ref" class="w-14 text-center font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-lg px-2 py-1 select-none">
+            A2
+          </div>
+          <div class="text-slate-400 font-serif italic font-bold px-1 select-none">fx</div>
+          <div id="sheet-formula-preview" class="flex-1 font-mono text-slate-600 truncate px-2.5 py-1 bg-white border border-slate-200/70 rounded-lg">
+            Select any cell to edit inline, or type in the bottom row to add a new transaction
+          </div>
+          <div class="hidden md:flex items-center gap-3 pr-1 text-xs font-mono tabular-nums">
+            <span class="text-slate-500">Sheet Net: <strong id="sheet-net-total" class="text-slate-900">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Spreadsheet Scrollable Grid -->
+        <div class="overflow-x-auto">
+          <table class="sheet-table w-full min-w-[740px]">
+            <thead>
+              <!-- Spreadsheet Column Letters (A, B, C, D) -->
+              <tr class="h-7 text-xs">
+                <th class="sheet-header-cell w-11 text-center text-slate-400 font-normal"></th>
+                <th id="col-hdr-A" class="sheet-header-cell w-[28%] text-center font-semibold">A</th>
+                <th id="col-hdr-B" class="sheet-header-cell w-[18%] text-center font-semibold">B</th>
+                <th id="col-hdr-C" class="sheet-header-cell w-[18%] text-center font-semibold">C</th>
+                <th id="col-hdr-D" class="sheet-header-cell w-[30%] text-center font-semibold">D</th>
+                <th class="sheet-header-cell w-10 text-center font-normal text-slate-400"></th>
+              </tr>
+              <!-- Row 1: Column Field Titles -->
+              <tr class="h-10 text-xs uppercase tracking-wider bg-white">
+                <td class="sheet-row-num font-mono font-medium">1</td>
+                <td class="sheet-cell px-3 font-bold text-slate-700 text-center bg-slate-50/50">Name</td>
+                <td class="sheet-cell px-3 font-bold text-slate-700 text-center bg-slate-50/50">Amount</td>
+                <td class="sheet-cell px-3 font-bold text-slate-700 text-center bg-slate-50/50">Date</td>
+                <td class="sheet-cell px-3 font-bold text-slate-700 text-center bg-slate-50/50">Remarks</td>
+                <td class="sheet-cell bg-slate-50/50"></td>
+              </tr>
+            </thead>
+            <tbody id="ledger-sheet-body">
+              <!-- Populated dynamically with existing rows + blank inline entry row -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Sheet Footer Status Bar -->
+        <div class="bg-slate-50/90 border-t border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="sheet-sync-status-msg">Real-time cloud sync active &bull; Press <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-mono shadow-2xs">Tab</kbd> or <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-mono shadow-2xs">Enter</kbd> to save</span>
+          </div>
+          <div class="flex items-center gap-4 font-mono tabular-nums">
+            <span>Rows: <strong id="sheet-row-count" class="text-slate-900">0</strong></span>
+            <span>Inflows: <strong id="sheet-inflow-total" class="text-emerald-600">0</strong></span>
+            <span>Outflows: <strong id="sheet-outflow-total" class="text-rose-600">0</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: DONOR MASTER                                                   -->
+    <!-- ===================================================================== -->
+    <section id="view-donors" class="hidden space-y-6">
+      <!-- Add / Edit Donor Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-saas">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 id="donor-form-title" class="text-base font-bold text-slate-900">Donor Master Directory</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Maintain a clean registry of donors, sponsors, and payees used in the Ledger.</p>
+          </div>
+          <span id="donor-edit-badge" class="hidden px-2.5 py-1 text-xs font-semibold bg-amber-100 text-amber-800 rounded-lg">Editing Donor</span>
+        </div>
+
+        <form id="donor-form" class="space-y-4">
+          <input type="hidden" id="donor-edit-id" value="" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="donor-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Name (Unique) *</label>
+              <input type="text" id="donor-name" required placeholder="Full Name or Organization" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            </div>
+
+            <div>
+              <label for="donor-phone" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Phone / Contact</label>
+              <input type="text" id="donor-phone" placeholder="+92 300 0000000" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            </div>
+
+            <div>
+              <label for="donor-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
+              <input type="email" id="donor-email" placeholder="donor@example.com" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            </div>
+
+            <div>
+              <label for="donor-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Category</label>
+              <select id="donor-category" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                <option value="Individual Donor">Individual Donor</option>
+                <option value="Corporate Sponsor">Corporate Sponsor</option>
+                <option value="Grant / Institution">Grant / Institution</option>
+                <option value="Vendor / Payee">Vendor / Payee</option>
+                <option value="Internal / Operations">Internal / Operations</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+            <div class="lg:col-span-8">
+              <label for="donor-notes" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Notes / Address (Optional)</label>
+              <input type="text" id="donor-notes" placeholder="Tax ID, preferred cause, or address details..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            </div>
+            <div class="lg:col-span-4 flex items-center justify-end gap-2">
+              <button type="button" id="donor-cancel-edit-btn" onclick="resetDonorForm()" class="hidden px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" id="donor-submit-btn" class="w-full sm:w-auto flex-1 lg:flex-initial inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+                </svg>
+                Save Donor
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Donor List & Analytics Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-saas overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Registered Donors & Entities</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Live contribution metrics aggregated from Ledger entries</p>
+          </div>
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input type="text" id="donor-search" oninput="renderDonorTable()" placeholder="Search donor name or category..." class="w-full sm:w-64 pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-5">Donor / Entity</th>
+                <th class="py-3.5 px-5">Contact & Notes</th>
+                <th class="py-3.5 px-5 text-center">Entries</th>
+                <th class="py-3.5 px-5 text-right">Total Inflows</th>
+                <th class="py-3.5 px-5 text-right">Total Outflows</th>
+                <th class="py-3.5 px-5 text-right">Net Balance</th>
+                <th class="py-3.5 px-5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="donor-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-auto no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>LedgerFlow &bull; Live Shared Online Financial & Donor Ledger (GitHub + Vercel Ready)</p>
+      <p>Synced in real time across devices &bull; Use <strong class="text-slate-700">Backup JSON</strong> anytime for offline snapshots</p>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC (SUPABASE REAL-TIME SHARED SYNC + FALLBACK ENGINE)    -->
+  <!-- ======================================================================= -->
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    /**
+     * =========================================================================
+     * SUPABASE CONFIGURATION FOR GITHUB / VERCEL DEPLOYMENT:
+     * Paste your copied Publishable key inside anonKey below before uploading
+     * =========================================================================
+     */
+    const SUPABASE_CONFIG = {
+      url: "https://nxscrprzehlbuypdeqqp.supabase.co",
+      anonKey: "" // <-- Paste your copied sb_publishable_... key here
+    };
+
+    let supabase = null;
+    let isCloudConnected = false;
+    let donorsLoaded = false;
+    let ledgerLoaded = false;
+    let isSeeding = false;
+
+    let state = {
+      donors: [],
+      ledger: [],
+      settings: {
+        currency: 'PKR'
+      },
+      activeTab: 'summary',
+      activeCell: { row: 2, col: 'A', preview: '' }
+    };
+
+    function updateSyncBadge(status, label) {
+      const pill = document.getElementById('live-sync-pill');
+      const dot = document.getElementById('live-sync-dot');
+      const text = document.getElementById('live-sync-text');
+      const footerMsg = document.getElementById('sheet-sync-status-msg');
+      if (!pill || !dot || !text) return;
+
+      if (status === 'live') {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        text.textContent = label || 'Supabase Live Sync';
+        if (footerMsg) {
+          footerMsg.innerHTML = 'Supabase real-time sync active &bull; Changes appear instantly for all users';
+        }
+      } else if (status === 'setup') {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+        text.textContent = label || 'Demo Mode (Add Publishable Key)';
+        if (footerMsg) {
+          footerMsg.innerHTML = 'Running in session preview &bull; Paste your Supabase Publishable Key into <code>SUPABASE_CONFIG.anonKey</code> before Vercel deploy';
+        }
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        text.textContent = label || 'Supabase Sync Error';
+      }
+    }
+
+    /**
+     * Generate realistic seed data matching the spreadsheet layout
+     */
+    function getSeedData() {
+      const donors = [
+        { id: 'd-01', name: 'Mrs Munir', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-02', name: 'Rehan Rasheed sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-03', name: 'Israr Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-04', name: 'Tahir Latif Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-05', name: 'Maqbool Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-06', name: 'Ahmed Hassan Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-07', name: 'Abdullah Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-08', name: 'Rathore Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-09', name: 'Zakir sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-10', name: 'Sami Ullah Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-11', name: 'Aqib Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-12', name: 'Rent Payment', phone: '', email: '', category: 'Vendor / Payee', notes: 'Monthly office/facility rent expense' },
+        { id: 'd-13', name: 'Aqeel Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-14', name: 'Salman Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
+        { id: 'd-15', name: 'Electricity Bill', phone: '', email: '', category: 'Vendor / Payee', notes: 'Monthly utility bill' },
+        { id: 'd-16', name: 'Ashraf Patel Sb', phone: '', email: '', category: 'Individual Donor', notes: '' }
+      ];
+
+      const ledger = [
+        { id: 'tx-01', donorId: 'd-01', amount: 15000, date: '2026-11-18', remarks: 'Monthly Contribution', order: 1 },
+        { id: 'tx-02', donorId: 'd-02', amount: 1000, date: '2026-11-18', remarks: 'General Donation', order: 2 },
+        { id: 'tx-03', donorId: 'd-03', amount: 3000, date: '2026-11-18', remarks: 'General Donation', order: 3 },
+        { id: 'tx-04', donorId: 'd-04', amount: 1000, date: '2026-11-21', remarks: 'Monthly Contribution', order: 4 },
+        { id: 'tx-05', donorId: 'd-05', amount: 500, date: '2026-11-21', remarks: 'General Donation', order: 5 },
+        { id: 'tx-06', donorId: 'd-06', amount: 1000, date: '2026-11-22', remarks: 'General Donation', order: 6 },
+        { id: 'tx-07', donorId: 'd-07', amount: 47153, date: '2026-11-22', remarks: 'Special Welfare Fund', order: 7 },
+        { id: 'tx-08', donorId: 'd-08', amount: 500, date: '2026-11-26', remarks: 'General Donation', order: 8 },
+        { id: 'tx-09', donorId: 'd-12', amount: -6000, date: '2026-11-28', remarks: 'November Rent Outflow', order: 9 },
+        { id: 'tx-10', donorId: 'd-14', amount: 1000, date: '2026-12-01', remarks: 'December Contribution', order: 10 },
+        { id: 'tx-11', donorId: 'd-15', amount: -2273, date: '2026-12-05', remarks: 'Electricity Utility Bill', order: 11 },
+        { id: 'tx-12', donorId: 'd-16', amount: 2000, date: '2026-12-06', remarks: 'December Contribution', order: 12 },
+        { id: 'tx-13', donorId: 'd-13', amount: 14000, date: '2026-12-06', remarks: 'Monthly Welfare Support', order: 13 },
+        { id: 'tx-14', donorId: 'd-12', amount: -13000, date: '2026-12-06', remarks: 'Facility & Operations Expense', order: 14 }
+      ];
+
+      return { donors, ledger };
+    }
+
+    function mapLedgerRowFromDB(row) {
+      return {
+        id: row.id,
+        donorId: row.donor_id || '',
+        amount: Number(row.amount) || 0,
+        date: row.date || getTodayISO(),
+        remarks: row.remarks || '',
+        order: Number(row.sort_order) || 0
+      };
+    }
+
+    function mapLedgerRowToDB(tx) {
+      return {
+        id: tx.id,
+        donor_id: tx.donorId,
+        amount: Number(tx.amount) || 0,
+        date: tx.date,
+        remarks: tx.remarks || '',
+        sort_order: Number(tx.order) || 0
+      };
+    }
+
+    async function fetchAllFromSupabase() {
+      if (!supabase) return;
+      const [donorsRes, ledgerRes, settingsRes] = await Promise.all([
+        supabase.from('donors').select('*'),
+        supabase.from('ledger').select('*').order('sort_order', { ascending: true }),
+        supabase.from('settings').select('*').eq('id', 'global').maybeSingle()
+      ]);
+
+      if (donorsRes.error) throw donorsRes.error;
+      if (ledgerRes.error) throw ledgerRes.error;
+
+      state.donors = donorsRes.data || [];
+      state.ledger = (ledgerRes.data || []).map(mapLedgerRowFromDB);
+      donorsLoaded = true;
+      ledgerLoaded = true;
+
+      if (settingsRes.data && settingsRes.data.currency) {
+        state.settings.currency = settingsRes.data.currency;
+        const selDesktop = document.getElementById('currency-select');
+        const selMobile = document.getElementById('currency-select-mobile');
+        if (selDesktop) selDesktop.value = state.settings.currency;
+        if (selMobile) selMobile.value = state.settings.currency;
+      }
+
+      if (state.donors.length === 0 && state.ledger.length === 0 && !isSeeding) {
+        isSeeding = true;
+        try {
+          const seed = getSeedData();
+          await supabase.from('donors').insert(seed.donors);
+          await supabase.from('ledger').insert(seed.ledger.map(mapLedgerRowToDB));
+          state.donors = seed.donors;
+          state.ledger = seed.ledger;
+        } finally {
+          isSeeding = false;
+        }
+      }
+
+      renderAll();
+    }
+
+    /**
+     * Initialize Supabase Real-Time Shared Sync
+     */
+    async function initCloudSync() {
+      if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
+        const seed = getSeedData();
+        state.donors = seed.donors;
+        state.ledger = seed.ledger;
+        updateSyncBadge('setup', 'Demo Mode (Add Publishable Key)');
+        renderAll();
+        return;
+      }
+
+      try {
+        supabase = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        await fetchAllFromSupabase();
+
+        isCloudConnected = true;
+        updateSyncBadge('live', 'Supabase Live Sync');
+
+        // Subscribe to real-time PostgreSQL changes across donors, ledger, and settings
+        supabase
+          .channel('ledgerflow-realtime')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'donors' }, () => {
+            fetchAllFromSupabase().catch(console.error);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'ledger' }, () => {
+            fetchAllFromSupabase().catch(console.error);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => {
+            fetchAllFromSupabase().catch(console.error);
+          })
+          .subscribe(status => {
+            if (status === 'SUBSCRIBED') {
+              updateSyncBadge('live', 'Supabase Live Sync');
+            }
+          });
+      } catch (err) {
+        console.error('Supabase initialization failed:', err);
+        const seed = getSeedData();
+        state.donors = seed.donors;
+        state.ledger = seed.ledger;
+        updateSyncBadge('error', 'Supabase Connection Error');
+        showToast('Could not connect to Supabase. Check URL, Key, and SQL tables.', 'error');
+        renderAll();
+      }
+    }
+
+    /**
+     * Formatting Helpers
+     */
+    function formatMoney(amount) {
+      const num = Number(amount) || 0;
+      const currency = state.settings.currency || 'PKR';
+      const formatted = new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(Math.abs(num));
+
+      const prefixMap = {
+        PKR: 'Rs ',
+        USD: '$',
+        EUR: '€',
+        GBP: '£',
+        AED: 'AED '
+      };
+      const prefix = prefixMap[currency] || `${currency} `;
+      return `${num < 0 ? '-' : ''}${prefix}${formatted}`;
+    }
+
+    function formatSheetNumber(amount) {
+      if (amount === '' || amount === null || amount === undefined || isNaN(Number(amount))) return '';
+      return new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(Number(amount));
+    }
+
+    function formatAccountingNumber(amount, forceParensForZero = false) {
+      const num = Number(amount) || 0;
+      const absFormatted = new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(Math.abs(num));
+
+      if (num < 0 || (num === 0 && forceParensForZero)) {
+        return `(${absFormatted})`;
+      }
+      return absFormatted;
+    }
+
+    function formatPeriodDateDisplay(isoDate) {
+      if (!isoDate) return 'All Time';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const [y, m, d] = parts;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${parseInt(d, 10)}-${months[parseInt(m, 10) - 1]}-${y}`;
+    }
+
+    function formatDateDisplay(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const [y, m, d] = parts;
+      return `${d}/${m}/${y}`;
+    }
+
+    function parseFlexibleDateToISO(inputStr) {
+      if (!inputStr) return '';
+      const trimmed = inputStr.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        return trimmed;
+      }
+      const dmy = trimmed.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+      if (dmy) {
+        const day = dmy[1].padStart(2, '0');
+        const month = dmy[2].padStart(2, '0');
+        const year = dmy[3];
+        const dt = new Date(`${year}-${month}-${day}T00:00:00`);
+        if (!isNaN(dt.getTime()) && dt.getDate() === parseInt(day, 10)) {
+          return `${year}-${month}-${day}`;
+        }
+      }
+      return '';
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getDonorName(donorId) {
+      const donor = state.donors.find(d => d.id === donorId);
+      return donor ? donor.name : 'Unknown / Deleted Donor';
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    /**
+     * Toast Notification & Custom Modal System (No alert/confirm)
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all transform translate-y-2 opacity-0 ${
+        isError
+          ? 'bg-rose-950 text-rose-100 border-rose-800'
+          : 'bg-slate-900 text-white border-slate-700'
+      }`;
+
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-emerald-400'}"></span>
+        <span class="flex-1">${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    let confirmCallback = null;
+    function showConfirmModal(title, message, onConfirm, okText = 'Confirm', isDanger = true) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.textContent = okText;
+      okBtn.className = isDanger
+        ? 'px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition cursor-pointer'
+        : 'px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition cursor-pointer';
+
+      confirmCallback = onConfirm;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
+    if (confirmCancelBtn) confirmCancelBtn.addEventListener('click', closeConfirmModal);
+
+    const confirmOkBtn = document.getElementById('confirm-ok-btn');
+    if (confirmOkBtn) {
+      confirmOkBtn.addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirmModal();
+      });
+    }
+
+    /**
+     * Navigation & Currency Management
+     */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const tabs = ['summary', 'ledger', 'donors'];
+
+      tabs.forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'font-medium');
+          btn.classList.add('bg-white', 'text-indigo-600', 'shadow-xs', 'font-semibold');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.add('text-slate-600', 'hover:text-slate-900', 'font-medium');
+          btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-xs', 'font-semibold');
+        }
+      });
+
+      if (tabName === 'summary') renderSummary();
+      if (tabName === 'ledger') renderLedgerSheet();
+      if (tabName === 'donors') renderDonorTable();
+    }
+
+    async function changeCurrency(currencyCode) {
+      state.settings.currency = currencyCode;
+      document.getElementById('currency-select').value = currencyCode;
+      document.getElementById('currency-select-mobile').value = currencyCode;
+
+      if (isCloudConnected && supabase) {
+        try {
+          await supabase.from('settings').upsert({ id: 'global', currency: currencyCode });
+        } catch (err) {
+          console.error('Failed to sync currency:', err);
+        }
+      }
+      renderAll();
+    }
+
+    function updateBadges() {
+      document.getElementById('badge-ledger-count').textContent = state.ledger.length;
+      document.getElementById('badge-donor-count').textContent = state.donors.length;
+    }
+
+    /**
+     * =========================================================================
+     * SUMMARY DASHBOARD LOGIC (MODERN ELEVATED FINANCIAL REPORT)
+     * =========================================================================
+     */
+    function populateSummaryYearDropdown() {
+      const yearSelect = document.getElementById('summary-year-select');
+      if (!yearSelect) return;
+
+      const currentYear = new Date().getFullYear();
+      const years = new Set([currentYear - 2, currentYear - 1, currentYear, currentYear + 1, 2024, 2025, 2026]);
+      state.ledger.forEach(tx => {
+        if (tx.date && tx.date.length >= 4) {
+          const y = parseInt(tx.date.slice(0, 4), 10);
+          if (!isNaN(y)) years.add(y);
+        }
+      });
+
+      const sortedYears = Array.from(years).sort((a, b) => a - b);
+      const prevVal = yearSelect.value;
+      yearSelect.innerHTML = sortedYears
+        .map(y => `<option value="${y}">${y}</option>`)
+        .join('');
+
+      if (prevVal && sortedYears.includes(Number(prevVal))) {
+        yearSelect.value = prevVal;
+      }
+    }
+
+    function setSummaryToCurrentMonth() {
+      const now = new Date();
+      populateSummaryYearDropdown();
+      document.getElementById('summary-month-select').value = String(now.getMonth());
+      document.getElementById('summary-year-select').value = String(now.getFullYear());
+      handleMonthYearChange();
+    }
+
+    function setSummaryAllTime() {
+      document.getElementById('summary-from-date').value = '';
+      document.getElementById('summary-to-date').value = '';
+      const badge = document.getElementById('summary-custom-badge');
+      badge.classList.remove('hidden');
+      badge.textContent = 'All Time Range';
+      renderSummary();
+    }
+
+    function handleMonthYearChange() {
+      const monthIdx = parseInt(document.getElementById('summary-month-select').value, 10);
+      const year = parseInt(document.getElementById('summary-year-select').value, 10);
+
+      const firstDay = new Date(year, monthIdx, 1);
+      const lastDay = new Date(year, monthIdx + 1, 0);
+
+      document.getElementById('summary-from-date').value = toLocalISO(firstDay);
+      document.getElementById('summary-to-date').value = toLocalISO(lastDay);
+      document.getElementById('summary-custom-badge').classList.add('hidden');
+      renderSummary();
+    }
+
+    function handleCustomDateChange() {
+      const fromVal = document.getElementById('summary-from-date').value;
+      if (fromVal) {
+        const [y, m] = fromVal.split('-');
+        populateSummaryYearDropdown();
+        document.getElementById('summary-year-select').value = String(parseInt(y, 10));
+        document.getElementById('summary-month-select').value = String(parseInt(m, 10) - 1);
+      }
+      const badge = document.getElementById('summary-custom-badge');
+      badge.textContent = 'Custom Range';
+      badge.classList.remove('hidden');
+      renderSummary();
+    }
+
+    function toLocalISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getSummaryData() {
+      const fromDate = document.getElementById('summary-from-date').value;
+      const toDate = document.getElementById('summary-to-date').value;
+      const todayISO = getTodayISO();
+
+      const sortedLedger = [...state.ledger].sort((a, b) => a.date.localeCompare(b.date));
+
+      let openingBalance = 0;
+      let inflows = 0;
+      let outflows = 0;
+      let availableCashToday = 0;
+      const periodTransactions = [];
+
+      sortedLedger.forEach(tx => {
+        const signedAmt = Number(tx.amount) || 0;
+
+        if (tx.date <= todayISO) {
+          availableCashToday += signedAmt;
+        }
+
+        if (fromDate && tx.date < fromDate) {
+          openingBalance += signedAmt;
+        } else if ((!fromDate || tx.date >= fromDate) && (!toDate || tx.date <= toDate)) {
+          if (signedAmt >= 0) {
+            inflows += signedAmt;
+          } else {
+            outflows += Math.abs(signedAmt);
+          }
+          periodTransactions.push(tx);
+        }
+      });
+
+      const closingBalance = openingBalance + inflows - outflows;
+
+      return {
+        fromDate,
+        toDate,
+        openingBalance,
+        inflows,
+        outflows,
+        closingBalance,
+        availableCashToday,
+        periodTransactions
+      };
+    }
+
+    function renderSummary() {
+      populateSummaryYearDropdown();
+      const data = getSummaryData();
+
+      document.getElementById('summary-start-display').textContent = formatPeriodDateDisplay(data.fromDate);
+      document.getElementById('summary-end-display').textContent = formatPeriodDateDisplay(data.toDate);
+
+      document.getElementById('sum-opening-val').textContent = formatAccountingNumber(data.openingBalance);
+      document.getElementById('sum-inflows-val').textContent = formatAccountingNumber(data.inflows);
+      document.getElementById('sum-outflows-val').textContent = formatAccountingNumber(-data.outflows, true);
+      document.getElementById('sum-closing-val').textContent = formatAccountingNumber(data.closingBalance);
+      document.getElementById('sum-available-cash-val').textContent = formatAccountingNumber(data.availableCashToday);
+
+      const countPill = document.getElementById('summary-tx-count-pill');
+      if (countPill) {
+        const count = data.periodTransactions.length;
+        countPill.textContent = `${count} ${count === 1 ? 'entry' : 'entries'}`;
+      }
+
+      const detailTbody = document.getElementById('summary-detail-rows');
+      if (data.periodTransactions.length === 0) {
+        detailTbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-12 px-5 text-center text-slate-500">
+              <p class="font-semibold text-slate-700">No ledger transactions found in this period.</p>
+              <p class="text-xs mt-1">No transactions recorded between <strong>${formatPeriodDateDisplay(data.fromDate)}</strong> and <strong>${formatPeriodDateDisplay(data.toDate)}</strong>.</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      detailTbody.innerHTML = data.periodTransactions
+        .map(tx => {
+          const signedAmt = Number(tx.amount) || 0;
+          const isNegative = signedAmt < 0;
+          const donorName = getDonorName(tx.donorId);
+          const formattedAmt = formatAccountingNumber(signedAmt);
+          const formattedDate = formatDateDisplay(tx.date);
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition-colors">
+              <td class="py-3.5 px-5 font-semibold text-slate-900">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2 h-2 rounded-full shrink-0 ${isNegative ? 'bg-rose-500' : 'bg-emerald-500'}"></span>
+                  <span>${escapeHTML(donorName)}</span>
+                </div>
+              </td>
+              <td class="py-3.5 px-5 text-right font-mono font-semibold tabular-nums ${
+                isNegative ? 'text-rose-600' : 'text-emerald-600'
+              }">
+                ${formattedAmt}
+              </td>
+              <td class="py-3.5 px-5 text-right font-mono text-xs text-slate-600 tabular-nums">
+                ${formattedDate}
+              </td>
+              <td class="py-3.5 px-5 text-left text-xs text-slate-500 truncate max-w-[200px] hidden sm:table-cell" title="${escapeHTML(tx.remarks)}">
+                ${escapeHTML(tx.remarks || '—')}
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * =========================================================================
+     * LEDGER SPREADSHEET LOGIC (REAL-TIME SHARED CLOUD INLINE GRID)
+     * =========================================================================
+     */
+    function buildDonorOptionsHTML(selectedId, placeholderText = 'Select Name...') {
+      const sortedDonors = [...state.donors].sort((a, b) => a.name.localeCompare(b.name));
+      let html = `<option value="">${escapeHTML(placeholderText)}</option>`;
+      html += sortedDonors
+        .map(
+          d =>
+            `<option value="${d.id}" ${d.id === selectedId ? 'selected' : ''}>${escapeHTML(d.name)}</option>`
+        )
+        .join('');
+      return html;
+    }
+
+    function setActiveCell(rowNum, colLetter, previewText) {
+      state.activeCell = { row: rowNum, col: colLetter, preview: previewText || '' };
+      document.getElementById('sheet-active-cell-ref').textContent = `${colLetter}${rowNum}`;
+      document.getElementById('sheet-formula-preview').textContent = previewText || '';
+
+      ['A', 'B', 'C', 'D'].forEach(col => {
+        const hdr = document.getElementById(`col-hdr-${col}`);
+        if (hdr) {
+          hdr.classList.toggle('sheet-header-active', col === colLetter);
+        }
+      });
+
+      document.querySelectorAll('#ledger-sheet-body tr').forEach(tr => {
+        tr.classList.toggle('sheet-row-active', Number(tr.dataset.rowNum) === rowNum);
+      });
+    }
+
+    function renderLedgerSheet() {
+      const searchQuery = document.getElementById('ledger-search').value.toLowerCase().trim();
+      const sortOrder = document.getElementById('ledger-sort').value;
+
+      let entries = [...state.ledger];
+      if (sortOrder === 'dateAsc') {
+        entries.sort((a, b) => a.date.localeCompare(b.date));
+      } else if (sortOrder === 'dateDesc') {
+        entries.sort((a, b) => b.date.localeCompare(a.date));
+      }
+
+      if (searchQuery) {
+        entries = entries.filter(tx => {
+          const donorName = getDonorName(tx.donorId).toLowerCase();
+          const remarks = (tx.remarks || '').toLowerCase();
+          return donorName.includes(searchQuery) || remarks.includes(searchQuery);
+        });
+      }
+
+      let totalIn = 0;
+      let totalOut = 0;
+      state.ledger.forEach(tx => {
+        const amt = Number(tx.amount) || 0;
+        if (amt >= 0) totalIn += amt;
+        else totalOut += Math.abs(amt);
+      });
+
+      document.getElementById('sheet-row-count').textContent = entries.length;
+      document.getElementById('sheet-inflow-total').textContent = formatMoney(totalIn);
+      document.getElementById('sheet-outflow-total').textContent = `-${formatMoney(totalOut)}`;
+      document.getElementById('sheet-net-total').textContent = formatMoney(totalIn - totalOut);
+
+      const tbody = document.getElementById('ledger-sheet-body');
+      let rowsHTML = '';
+
+      entries.forEach((tx, index) => {
+        const sheetRowNum = index + 2;
+        const donorName = getDonorName(tx.donorId);
+        const signedAmt = Number(tx.amount) || 0;
+        const isNegative = signedAmt < 0;
+        const formattedAmt = formatSheetNumber(signedAmt);
+        const formattedDate = formatDateDisplay(tx.date);
+
+        rowsHTML += `
+          <tr data-row-num="${sheetRowNum}" class="h-10 group hover:bg-indigo-50/20 transition-colors">
+            <td class="sheet-row-num font-mono">${sheetRowNum}</td>
+
+            <td class="sheet-cell px-2 py-1">
+              <select
+                aria-label="Donor Name Row ${sheetRowNum}"
+                onfocus="setActiveCell(${sheetRowNum}, 'A', '${escapeHTML(donorName).replace(/'/g, "\\'")}')"
+                onchange="updateLedgerCell('${tx.id}', 'donorId', this.value)"
+                class="sheet-pill-select"
+              >
+                ${buildDonorOptionsHTML(tx.donorId)}
+              </select>
+            </td>
+
+            <td class="sheet-cell p-0">
+              <input
+                type="text"
+                inputmode="decimal"
+                aria-label="Amount Row ${sheetRowNum}"
+                value="${formattedAmt}"
+                data-raw="${signedAmt}"
+                onfocus="this.value = this.dataset.raw; this.select(); setActiveCell(${sheetRowNum}, 'B', this.dataset.raw)"
+                onblur="commitAmountCell('${tx.id}', this)"
+                onkeydown="handleCellKeydown(event, this)"
+                class="sheet-input text-right font-mono font-semibold tabular-nums ${
+                  isNegative ? 'text-rose-600' : 'text-emerald-700'
+                }"
+              />
+            </td>
+
+            <td class="sheet-cell p-0">
+              <input
+                type="text"
+                aria-label="Date Row ${sheetRowNum}"
+                value="${formattedDate}"
+                data-iso="${tx.date}"
+                placeholder="DD/MM/YYYY"
+                onfocus="this.select(); setActiveCell(${sheetRowNum}, 'C', '${formattedDate}')"
+                onblur="commitDateCell('${tx.id}', this)"
+                onkeydown="handleCellKeydown(event, this)"
+                class="sheet-input text-right font-mono text-xs text-slate-700 tabular-nums"
+              />
+            </td>
+
+            <td class="sheet-cell p-0">
+              <input
+                type="text"
+                aria-label="Remarks Row ${sheetRowNum}"
+                value="${escapeHTML(tx.remarks || '')}"
+                placeholder="Add remark..."
+                onfocus="setActiveCell(${sheetRowNum}, 'D', this.value)"
+                onblur="updateLedgerCell('${tx.id}', 'remarks', this.value)"
+                onkeydown="handleCellKeydown(event, this)"
+                class="sheet-input text-slate-600"
+              />
+            </td>
+
+            <td class="sheet-cell text-center p-0 bg-slate-50/30">
+              <button
+                type="button"
+                onclick="deleteLedgerEntry('${tx.id}')"
+                class="w-full h-9 flex items-center justify-center text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                title="Delete row ${sheetRowNum}"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+
+      const nextRowNum = entries.length + 2;
+      const defaultTodayDisplay = formatDateDisplay(getTodayISO());
+
+      rowsHTML += `
+        <tr id="sheet-new-entry-row" data-row-num="${nextRowNum}" class="h-11 bg-indigo-50/30">
+          <td class="sheet-row-num font-mono font-bold text-indigo-600" title="New Entry Row">+</td>
+
+          <td class="sheet-cell px-2 py-1 bg-indigo-50/20">
+            <select
+              id="new-row-donor"
+              aria-label="New Entry Donor Name"
+              onfocus="setActiveCell(${nextRowNum}, 'A', 'Select Donor from Master...')"
+              onchange="this.classList.toggle('sheet-pill-empty', !this.value)"
+              class="sheet-pill-select sheet-pill-empty"
+            >
+              ${buildDonorOptionsHTML('', '+ Select Name...')}
+            </select>
+          </td>
+
+          <td class="sheet-cell p-0 bg-indigo-50/20">
+            <input
+              type="text"
+              inputmode="decimal"
+              id="new-row-amount"
+              aria-label="New Entry Amount"
+              placeholder="0 (or -6000)"
+              onfocus="setActiveCell(${nextRowNum}, 'B', this.value)"
+              onkeydown="handleNewRowKeydown(event)"
+              class="sheet-input text-right font-mono font-semibold tabular-nums placeholder:text-slate-400 placeholder:font-normal"
+            />
+          </td>
+
+          <td class="sheet-cell p-0 bg-indigo-50/20">
+            <input
+              type="text"
+              id="new-row-date"
+              aria-label="New Entry Date"
+              value="${defaultTodayDisplay}"
+              placeholder="DD/MM/YYYY"
+              onfocus="this.select(); setActiveCell(${nextRowNum}, 'C', this.value)"
+              onkeydown="handleNewRowKeydown(event)"
+              class="sheet-input text-right font-mono text-xs text-slate-700 tabular-nums"
+            />
+          </td>
+
+          <td class="sheet-cell p-0 bg-indigo-50/20">
+            <input
+              type="text"
+              id="new-row-remarks"
+              aria-label="New Entry Remarks"
+              placeholder="Remarks (Press Enter to save)"
+              onfocus="setActiveCell(${nextRowNum}, 'D', this.value)"
+              onkeydown="handleNewRowKeydown(event)"
+              class="sheet-input text-slate-700 placeholder:text-slate-400"
+            />
+          </td>
+
+          <td class="sheet-cell text-center p-0 bg-indigo-50/40">
+            <button
+              type="button"
+              onclick="commitNewRow()"
+              class="w-full h-10 flex items-center justify-center text-indigo-600 hover:bg-indigo-600 hover:text-white transition cursor-pointer"
+              title="Add row (Enter)"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `;
+
+      tbody.innerHTML = rowsHTML;
+    }
+
+    function focusNewEntryRow() {
+      const donorSelect = document.getElementById('new-row-donor');
+      if (donorSelect) {
+        donorSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        donorSelect.focus();
+      }
+    }
+
+    function handleCellKeydown(e, inputEl) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        inputEl.blur();
+      } else if (e.key === 'Escape') {
+        renderLedgerSheet();
+      }
+    }
+
+    function handleNewRowKeydown(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitNewRow();
+      }
+    }
+
+    async function updateLedgerCell(id, field, value) {
+      const idx = state.ledger.findIndex(tx => tx.id === id);
+      if (idx === -1) return;
+
+      let dbPatch = {};
+      if (field === 'donorId') {
+        if (!value) {
+          showToast('Name must be selected from Donor Master.', 'error');
+          renderLedgerSheet();
+          return;
+        }
+        if (state.ledger[idx].donorId === value) return;
+        state.ledger[idx].donorId = value;
+        dbPatch.donor_id = value;
+      } else if (field === 'remarks') {
+        const trimmed = value.trim();
+        if (state.ledger[idx].remarks === trimmed) return;
+        state.ledger[idx].remarks = trimmed;
+        dbPatch.remarks = trimmed;
+      }
+
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from('ledger').update(dbPatch).eq('id', id);
+        if (error) {
+          console.error('Update ledger cell error:', error);
+          showToast('Failed to sync cell update.', 'error');
+          return;
+        }
+      }
+      renderAll();
+      showToast('Synced cell update.');
+    }
+
+    async function commitAmountCell(id, inputEl) {
+      const idx = state.ledger.findIndex(tx => tx.id === id);
+      if (idx === -1) return;
+
+      const cleaned = inputEl.value.replace(/,/g, '').trim();
+      const parsed = parseFloat(cleaned);
+
+      if (isNaN(parsed) || parsed === 0) {
+        showToast('Enter a valid non-zero amount (use minus sign for outflow).', 'error');
+        renderLedgerSheet();
+        return;
+      }
+
+      if (state.ledger[idx].amount !== parsed) {
+        state.ledger[idx].amount = parsed;
+        if (isCloudConnected && supabase) {
+          const { error } = await supabase.from('ledger').update({ amount: parsed }).eq('id', id);
+          if (error) {
+            console.error('Update amount error:', error);
+            showToast('Failed to sync amount.', 'error');
+            return;
+          }
+        }
+        showToast('Synced amount update.');
+      }
+      renderAll();
+    }
+
+    async function commitDateCell(id, inputEl) {
+      const idx = state.ledger.findIndex(tx => tx.id === id);
+      if (idx === -1) return;
+
+      const iso = parseFlexibleDateToISO(inputEl.value);
+      if (!iso) {
+        showToast('Invalid date. Use DD/MM/YYYY format (e.g., 18/09/2024).', 'error');
+        renderLedgerSheet();
+        return;
+      }
+
+      if (state.ledger[idx].date !== iso) {
+        state.ledger[idx].date = iso;
+        if (isCloudConnected && supabase) {
+          const { error } = await supabase.from('ledger').update({ date: iso }).eq('id', id);
+          if (error) {
+            console.error('Update date error:', error);
+            showToast('Failed to sync date.', 'error');
+            return;
+          }
+        }
+        showToast('Synced date update.');
+      }
+      renderAll();
+    }
+
+    async function commitNewRow() {
+      const donorId = document.getElementById('new-row-donor').value;
+      const rawAmt = document.getElementById('new-row-amount').value.replace(/,/g, '').trim();
+      const rawDate = document.getElementById('new-row-date').value.trim();
+      const remarks = document.getElementById('new-row-remarks').value.trim();
+
+      if (!donorId) {
+        showToast('Please select a Name from Donor Master first.', 'error');
+        document.getElementById('new-row-donor').focus();
+        return;
+      }
+
+      const amount = parseFloat(rawAmt);
+      if (isNaN(amount) || amount === 0) {
+        showToast('Enter a valid Amount (positive for inflow, negative e.g. -6000 for outflow).', 'error');
+        document.getElementById('new-row-amount').focus();
+        return;
+      }
+
+      const isoDate = parseFlexibleDateToISO(rawDate);
+      if (!isoDate) {
+        showToast('Enter a valid Date in DD/MM/YYYY format.', 'error');
+        document.getElementById('new-row-date').focus();
+        return;
+      }
+
+      const maxOrder = state.ledger.reduce((max, tx) => Math.max(max, Number(tx.order) || 0), 0);
+      const newEntry = {
+        id: 'tx-' + Date.now(),
+        donorId,
+        amount,
+        date: isoDate,
+        remarks,
+        order: maxOrder + 1
+      };
+
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from('ledger').insert(mapLedgerRowToDB(newEntry));
+        if (error) {
+          console.error('Add ledger row error:', error);
+          showToast('Failed to save row to Supabase.', 'error');
+          return;
+        }
+      }
+      state.ledger.push(newEntry);
+      renderAll();
+
+      setTimeout(() => {
+        const nextDateEl = document.getElementById('new-row-date');
+        if (nextDateEl) nextDateEl.value = formatDateDisplay(isoDate);
+        const nextDonorEl = document.getElementById('new-row-donor');
+        if (nextDonorEl) nextDonorEl.focus();
+      }, 50);
+
+      showToast(amount >= 0 ? 'Inflow row synced live.' : 'Outflow row synced live.');
+    }
+
+    function deleteLedgerEntry(id) {
+      const tx = state.ledger.find(item => item.id === id);
+      if (!tx) return;
+
+      showConfirmModal(
+        'Delete Ledger Row?',
+        `Remove "${getDonorName(tx.donorId)}" (${formatSheetNumber(tx.amount)}) on ${formatDateDisplay(tx.date)} for all users?`,
+        async () => {
+          if (isCloudConnected && supabase) {
+            const { error } = await supabase.from('ledger').delete().eq('id', id);
+            if (error) {
+              console.error('Delete ledger error:', error);
+              showToast('Failed to delete row from Supabase.', 'error');
+              return;
+            }
+          }
+          state.ledger = state.ledger.filter(item => item.id !== id);
+          renderAll();
+          showToast('Ledger row deleted.');
+        },
+        'Delete Row',
+        true
+      );
+    }
+
+    /**
+     * =========================================================================
+     * DONOR MASTER LOGIC (SUPABASE REAL-TIME DIRECTORY)
+     * =========================================================================
+     */
+    const donorFormEl = document.getElementById('donor-form');
+    if (donorFormEl) {
+      donorFormEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const editId = document.getElementById('donor-edit-id').value;
+        const name = document.getElementById('donor-name').value.trim();
+        const phone = document.getElementById('donor-phone').value.trim();
+        const email = document.getElementById('donor-email').value.trim();
+        const category = document.getElementById('donor-category').value;
+        const notes = document.getElementById('donor-notes').value.trim();
+
+        if (!name) {
+          showToast('Donor / Entity Name is required.', 'error');
+          return;
+        }
+
+        const duplicate = state.donors.find(
+          d => d.name.toLowerCase() === name.toLowerCase() && d.id !== editId
+        );
+        if (duplicate) {
+          showToast(`"${name}" already exists in Donor Master.`, 'error');
+          return;
+        }
+
+        if (editId) {
+          const updatedDonor = { id: editId, name, phone, email, category, notes };
+          if (isCloudConnected && supabase) {
+            const { error } = await supabase.from('donors').upsert(updatedDonor);
+            if (error) {
+              console.error('Update donor error:', error);
+              showToast('Failed to update donor in Supabase.', 'error');
+              return;
+            }
+          }
+          const idx = state.donors.findIndex(d => d.id === editId);
+          if (idx !== -1) state.donors[idx] = updatedDonor;
+          renderAll();
+          showToast('Donor Master record updated.');
+        } else {
+          const newDonor = {
+            id: 'd-' + Date.now(),
+            name,
+            phone,
+            email,
+            category,
+            notes
+          };
+          if (isCloudConnected && supabase) {
+            const { error } = await supabase.from('donors').insert(newDonor);
+            if (error) {
+              console.error('Add donor error:', error);
+              showToast('Failed to save donor to Supabase.', 'error');
+              return;
+            }
+          }
+          state.donors.push(newDonor);
+          renderAll();
+          showToast(`Added "${name}" to Donor Master.`);
+        }
+
+        resetDonorForm();
+      });
+    }
+
+    function editDonor(id) {
+      const donor = state.donors.find(d => d.id === id);
+      if (!donor) return;
+
+      document.getElementById('donor-edit-id').value = donor.id;
+      document.getElementById('donor-name').value = donor.name;
+      document.getElementById('donor-phone').value = donor.phone || '';
+      document.getElementById('donor-email').value = donor.email || '';
+      document.getElementById('donor-category').value = donor.category || 'Individual Donor';
+      document.getElementById('donor-notes').value = donor.notes || '';
+
+      document.getElementById('donor-form-title').textContent = 'Edit Donor Record';
+      document.getElementById('donor-edit-badge').classList.remove('hidden');
+      document.getElementById('donor-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('donor-submit-btn').textContent = 'Update Donor';
+      document.getElementById('donor-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function deleteDonor(id) {
+      const donor = state.donors.find(d => d.id === id);
+      if (!donor) return;
+
+      const linkedCount = state.ledger.filter(tx => tx.donorId === id).length;
+      if (linkedCount > 0) {
+        showToast(
+          `Cannot delete "${donor.name}": referenced by ${linkedCount} ledger entry(s).`,
+          'error'
+        );
+        return;
+      }
+
+      showConfirmModal(
+        'Delete Donor?',
+        `Remove "${donor.name}" from Donor Master? This donor has 0 ledger entries.`,
+        async () => {
+          if (isCloudConnected && supabase) {
+            const { error } = await supabase.from('donors').delete().eq('id', id);
+            if (error) {
+              console.error('Delete donor error:', error);
+              showToast('Failed to delete donor from Supabase.', 'error');
+              return;
+            }
+          }
+          state.donors = state.donors.filter(d => d.id !== id);
+          renderAll();
+          showToast('Donor removed.');
+        },
+        'Delete Donor',
+        true
+      );
+    }
+
+    function resetDonorForm() {
+      document.getElementById('donor-form').reset();
+      document.getElementById('donor-edit-id').value = '';
+      document.getElementById('donor-form-title').textContent = 'Donor Master Directory';
+      document.getElementById('donor-edit-badge').classList.add('hidden');
+      document.getElementById('donor-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('donor-submit-btn').innerHTML = `
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+        </svg>
+        Save Donor
+      `;
+    }
+
+    function renderDonorTable() {
+      const searchQuery = document.getElementById('donor-search').value.toLowerCase().trim();
+
+      const filteredDonors = [...state.donors]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .filter(d => {
+          if (!searchQuery) return true;
+          return (
+            d.name.toLowerCase().includes(searchQuery) ||
+            (d.category || '').toLowerCase().includes(searchQuery) ||
+            (d.phone || '').toLowerCase().includes(searchQuery) ||
+            (d.email || '').toLowerCase().includes(searchQuery)
+          );
+        });
+
+      const tbody = document.getElementById('donor-table-body');
+      if (filteredDonors.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-12 px-5 text-center text-slate-500">
+              <p class="font-medium text-slate-700">No donors found.</p>
+              <p class="text-xs mt-1">Add a new donor above to start recording Ledger transactions.</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filteredDonors
+        .map(donor => {
+          const donorTxs = state.ledger.filter(tx => tx.donorId === donor.id);
+          const totalIn = donorTxs
+            .filter(tx => (Number(tx.amount) || 0) > 0)
+            .reduce((sum, tx) => sum + Number(tx.amount), 0);
+          const totalOut = donorTxs
+            .filter(tx => (Number(tx.amount) || 0) < 0)
+            .reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
+          const net = totalIn - totalOut;
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3.5 px-5">
+                <div class="font-semibold text-slate-900">${escapeHTML(donor.name)}</div>
+                <span class="inline-block mt-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-600">
+                  ${escapeHTML(donor.category || 'General')}
+                </span>
+              </td>
+              <td class="py-3.5 px-5 text-xs text-slate-600 space-y-0.5">
+                ${donor.phone ? `<div>${escapeHTML(donor.phone)}</div>` : ''}
+                ${donor.email ? `<div class="text-slate-500">${escapeHTML(donor.email)}</div>` : ''}
+                ${donor.notes ? `<div class="text-slate-400 italic">${escapeHTML(donor.notes)}</div>` : ''}
+                ${!donor.phone && !donor.email && !donor.notes ? '<span class="text-slate-400">—</span>' : ''}
+              </td>
+              <td class="py-3.5 px-5 text-center">
+                <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                  ${donorTxs.length}
+                </span>
+              </td>
+              <td class="py-3.5 px-5 text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums">
+                ${formatMoney(totalIn)}
+              </td>
+              <td class="py-3.5 px-5 text-right font-mono text-xs font-semibold text-rose-600 tabular-nums">
+                ${formatMoney(totalOut)}
+              </td>
+              <td class="py-3.5 px-5 text-right font-mono text-sm font-bold tabular-nums ${
+                net >= 0 ? 'text-slate-900' : 'text-rose-600'
+              }">
+                ${formatMoney(net)}
+              </td>
+              <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="editDonor('${donor.id}')" class="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition cursor-pointer" title="Edit Donor">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                    </svg>
+                  </button>
+                  <button type="button" onclick="deleteDonor('${donor.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="Delete Donor">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Quick Add Donor Modal (From Ledger Tab)
+     */
+    function openQuickDonorModal() {
+      const modal = document.getElementById('quick-donor-modal');
+      document.getElementById('quick-donor-form').reset();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('qd-name').focus();
+    }
+
+    function closeQuickDonorModal() {
+      const modal = document.getElementById('quick-donor-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('quick-donor-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const name = document.getElementById('qd-name').value.trim();
+      const phone = document.getElementById('qd-phone').value.trim();
+      const category = document.getElementById('qd-category').value;
+
+      if (!name) return;
+
+      const existing = state.donors.find(d => d.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        closeQuickDonorModal();
+        renderLedgerSheet();
+        const newRowDonor = document.getElementById('new-row-donor');
+        if (newRowDonor) newRowDonor.value = existing.id;
+        showToast(`"${existing.name}" is already in Donor Master.`);
+        return;
+      }
+
+      const newDonor = {
+        id: 'd-' + Date.now(),
+        name,
+        phone,
+        email: '',
+        category,
+        notes: ''
+      };
+
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from('donors').insert(newDonor);
+        if (error) {
+          console.error('Quick add donor error:', error);
+          showToast('Failed to add donor to Supabase.', 'error');
+          return;
+        }
+      }
+      state.donors.push(newDonor);
+      renderAll();
+
+      closeQuickDonorModal();
+      setTimeout(() => {
+        const newRowDonor = document.getElementById('new-row-donor');
+        if (newRowDonor) {
+          newRowDonor.value = newDonor.id;
+          newRowDonor.classList.remove('sheet-pill-empty');
+          document.getElementById('new-row-amount').focus();
+        }
+      }, 60);
+      showToast(`Added "${name}" to Donor Master.`);
+    });
+
+    /**
+     * =========================================================================
+     * PORTABILITY: CSV STATEMENT EXPORT & JSON BACKUP / RESTORE / RESET
+     * =========================================================================
+     */
+    function exportSummaryCSV() {
+      const data = getSummaryData();
+      let running = data.openingBalance;
+
+      const csvRows = [
+        ['Date', 'Name', 'Remarks', 'Amount', 'Running Balance']
+      ];
+
+      csvRows.push([
+        data.fromDate ? formatDateDisplay(data.fromDate) : 'START',
+        'Opening Balance Brought Forward',
+        '',
+        '0',
+        running.toFixed(2)
+      ]);
+
+      data.periodTransactions.forEach(tx => {
+        const signed = Number(tx.amount) || 0;
+        running += signed;
+
+        csvRows.push([
+          formatDateDisplay(tx.date),
+          `"${getDonorName(tx.donorId).replace(/"/g, '""')}"`,
+          `"${(tx.remarks || '').replace(/"/g, '""')}"`,
+          signed.toFixed(2),
+          running.toFixed(2)
+        ]);
+      });
+
+      csvRows.push([
+        data.toDate ? formatDateDisplay(data.toDate) : 'END',
+        'Closing Balance Carried Forward',
+        '',
+        (data.inflows - data.outflows).toFixed(2),
+        data.closingBalance.toFixed(2)
+      ]);
+
+      const csvContent = csvRows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ledger-summary-${data.fromDate || 'all'}-to-${data.toDate || 'present'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV Statement exported.');
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: 'LedgerFlow',
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        donors: state.donors,
+        ledger: state.ledger
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ledgerflow-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full JSON backup downloaded.');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.donors) || !Array.isArray(parsed.ledger)) {
+            throw new Error('Invalid backup format');
+          }
+
+          showConfirmModal(
+            'Restore JSON Backup to Supabase?',
+            `This will overwrite the shared Supabase database with ${parsed.donors.length} donors and ${parsed.ledger.length} ledger entries from "${file.name}".`,
+            async () => {
+              if (isCloudConnected && supabase) {
+                try {
+                  await supabase.from('ledger').delete().neq('id', '');
+                  await supabase.from('donors').delete().neq('id', '');
+                  if (parsed.donors.length > 0) {
+                    await supabase.from('donors').insert(parsed.donors);
+                  }
+                  if (parsed.ledger.length > 0) {
+                    const mapped = parsed.ledger.map((tx, idx) =>
+                      mapLedgerRowToDB({ ...tx, order: idx + 1 })
+                    );
+                    await supabase.from('ledger').insert(mapped);
+                  }
+                  if (parsed.settings && parsed.settings.currency) {
+                    await supabase.from('settings').upsert({ id: 'global', currency: parsed.settings.currency });
+                  }
+                } catch (err) {
+                  console.error('Restore batch error:', err);
+                  showToast('Failed to restore backup to Supabase.', 'error');
+                  return;
+                }
+              }
+              state.donors = parsed.donors;
+              state.ledger = parsed.ledger;
+              if (parsed.settings && parsed.settings.currency) {
+                state.settings.currency = parsed.settings.currency;
+              }
+              renderAll();
+              showToast('Backup restored across all live devices.');
+            },
+            'Restore Data',
+            false
+          );
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function promptResetData() {
+      showConfirmModal(
+        'Reset to Sample Spreadsheet Data?',
+        'This will replace the current shared data with the sample Donor Master and Ledger entries.',
+        async () => {
+          const seed = getSeedData();
+          if (isCloudConnected && supabase) {
+            try {
+              await supabase.from('ledger').delete().neq('id', '');
+              await supabase.from('donors').delete().neq('id', '');
+              await supabase.from('donors').insert(seed.donors);
+              await supabase.from('ledger').insert(seed.ledger.map(mapLedgerRowToDB));
+            } catch (err) {
+              console.error('Reset Supabase error:', err);
+              showToast('Failed to reset Supabase data.', 'error');
+              return;
+            }
+          }
+          state.donors = seed.donors;
+          state.ledger = seed.ledger;
+          renderAll();
+          setSummaryToCurrentMonth();
+          showToast('Sample spreadsheet data loaded.');
+        },
+        'Load Sample Data',
+        false
+      );
+    }
+
+    /**
+     * Expose handlers globally for inline HTML event attributes
+     */
+    Object.assign(window, {
+      switchTab,
+      changeCurrency,
+      handleMonthYearChange,
+      handleCustomDateChange,
+      setSummaryToCurrentMonth,
+      setSummaryAllTime,
+      focusNewEntryRow,
+      openQuickDonorModal,
+      closeQuickDonorModal,
+      setActiveCell,
+      updateLedgerCell,
+      commitAmountCell,
+      commitDateCell,
+      handleCellKeydown,
+      handleNewRowKeydown,
+      commitNewRow,
+      deleteLedgerEntry,
+      editDonor,
+      deleteDonor,
+      resetDonorForm,
+      renderLedgerSheet,
+      renderDonorTable,
+      exportSummaryCSV,
+      exportBackupJSON,
+      importBackupJSON,
+      promptResetData
+    });
+
+    /**
+     * Render All Views & Initialize App
+     */
+    function renderAll() {
+      updateBadges();
+      renderSummary();
+      renderLedgerSheet();
+      renderDonorTable();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('currency-select').value = state.settings.currency;
+      document.getElementById('currency-select-mobile').value = state.settings.currency;
+      setSummaryToCurrentMonth();
+      initCloudSync();
+    });
+  </script>
+</body>
+</html>
