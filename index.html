@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zakwan Health Care - Ledger</title>
+  <title>LedgerFlow — Donor & Financial Ledger</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono for tabular numbers -->
@@ -791,7 +791,7 @@
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-4 mt-auto no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <p>LedgerFlow &bull; Live Shared Online Financial & Donor Ledger (GitHub + Vercel Ready)</p>
+      <p>LedgerFlow &bull; Live Shared Online Financial & Donor Ledger (GitHub + Supabase)</p>
       <p>Synced in real time across devices &bull; Use <strong class="text-slate-700">Backup JSON</strong> anytime for offline snapshots</p>
     </div>
   </footer>
@@ -804,13 +804,13 @@
 
     /**
      * =========================================================================
-     * SUPABASE CONFIGURATION FOR GITHUB / VERCEL DEPLOYMENT:
-     * Paste your copied Publishable key inside anonKey below before uploading
+     * SUPABASE CONFIGURATION FOR GITHUB PAGES / VERCEL DEPLOYMENT:
+     * Connected to Supabase project nxscrprzehlbuypdeqqp
      * =========================================================================
      */
     const SUPABASE_CONFIG = {
       url: "https://nxscrprzehlbuypdeqqp.supabase.co",
-      anonKey: "sb_publishable_MArO_7AgHGX6GMeyeDdNbg_YZ_WImKX" // <-- Paste your copied sb_publishable_... key here
+      anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54c2NycHJ6ZWhsYnV5cGRlcXFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1Njg0NDEsImV4cCI6MjExMjE0NDQ0MX0.UZS5srL_h49lzW-vhOce4LzavoTCTkOgEwVG9EISeVI"
     };
 
     let supabase = null;
@@ -846,14 +846,14 @@
       } else if (status === 'setup') {
         pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
-        text.textContent = label || 'Demo Mode (Add Publishable Key)';
+        text.textContent = label || 'Demo Mode (Add Key)';
         if (footerMsg) {
-          footerMsg.innerHTML = 'Running in session preview &bull; Paste your Supabase Publishable Key into <code>SUPABASE_CONFIG.anonKey</code> before Vercel deploy';
+          footerMsg.innerHTML = 'Running in session preview &bull; Paste your Supabase key into <code>SUPABASE_CONFIG.anonKey</code>';
         }
       } else {
         pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
-        text.textContent = label || 'Supabase Sync Error';
+        text.textContent = label || 'Supabase Connection Error';
       }
     }
 
@@ -970,7 +970,7 @@
         const seed = getSeedData();
         state.donors = seed.donors;
         state.ledger = seed.ledger;
-        updateSyncBadge('setup', 'Demo Mode (Add Publishable Key)');
+        updateSyncBadge('setup', 'Demo Mode (Add Key)');
         renderAll();
         return;
       }
