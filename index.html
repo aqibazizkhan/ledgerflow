@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LedgerFlow — Donor & Financial Ledger</title>
+  <title>Zakwan Health Care - Ledger</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono for tabular numbers -->
@@ -201,6 +201,22 @@
       }
       body {
         background: white !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #summary-report-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .print-only-header {
+        display: flex !important;
       }
     }
   </style>
@@ -288,7 +304,7 @@
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="text-lg font-extrabold text-slate-900 tracking-tight leading-none">LedgerFlow</h1>
+                <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-none">Zakwan Health Care - Ledger</h1>
                 <span id="live-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
                   <span id="live-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                   <span id="live-sync-text">Connecting...</span>
@@ -336,7 +352,7 @@
           </button>
         </nav>
 
-        <!-- Right Utility Actions: Currency, Export CSV, JSON Backup/Restore, Reset -->
+        <!-- Right Utility Actions: Currency, Export CSV, JSON Backup/Restore -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="hidden lg:flex items-center gap-1.5">
             <select id="currency-select" onchange="changeCurrency(this.value)" aria-label="Currency" class="text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-xl px-2.5 py-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
@@ -369,13 +385,6 @@
             Restore
             <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
           </label>
-
-          <button type="button" onclick="promptResetData()" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50/80 hover:bg-rose-100 border border-rose-200/70 rounded-xl transition cursor-pointer" title="Load sample spreadsheet data">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-            </svg>
-            <span class="hidden xl:inline">Reset</span>
-          </button>
         </div>
       </div>
     </div>
@@ -388,17 +397,28 @@
     <!-- TAB 1: SUMMARY DASHBOARD (MODERN ELEVATED FINANCIAL REPORT)           -->
     <!-- ===================================================================== -->
     <section id="view-summary" class="space-y-6">
-      <!-- Elevated Modern Report Container -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-saas p-5 sm:p-8 space-y-7">
+      <!-- Print-only Clean Title Banner -->
+      <div class="hidden print-only-header items-center justify-between border-b-2 border-slate-900 pb-3 mb-4">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">Zakwan Health Care - Ledger</h1>
+          <p id="print-period-subtitle" class="text-xs font-semibold text-slate-600 mt-0.5">Financial Summary Statement</p>
+        </div>
+        <div class="text-right text-xs text-slate-500 font-mono">
+          Generated on <span id="print-generated-date"></span>
+        </div>
+      </div>
 
-        <!-- 1. Top Control Strip: "Ledger for the Month of" + Month/Year Pills + Period Start/End -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+      <!-- Elevated Modern Report Container -->
+      <div id="summary-report-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-saas p-5 sm:p-8 space-y-7">
+
+        <!-- 1. Top Control Strip: Month/Year Pills + Desired Custom Date Range + Export PDF -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-6 border-b border-slate-100">
           <!-- Left: Ledger for the Month of [Dec v] [2026 v] -->
           <div class="flex flex-wrap items-center gap-3">
             <span class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
               Ledger for the Month of
             </span>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 no-print">
               <select id="summary-month-select" onchange="handleMonthYearChange()" aria-label="Select Month" class="report-pill-select w-28">
                 <option value="0">Jan</option>
                 <option value="1">Feb</option>
@@ -417,40 +437,44 @@
                 <!-- Populated dynamically -->
               </select>
             </div>
-            <span id="summary-custom-badge" class="hidden px-2.5 py-1 text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">
-              Custom Range
+            <span id="summary-period-print-label" class="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+              1-Dec-2026 to 31-Dec-2026
             </span>
           </div>
 
-          <!-- Right: Period Start & End Interactive Date Range Strip + Quick Presets -->
-          <div class="flex flex-wrap items-center gap-2.5">
-            <div class="inline-flex items-center bg-slate-50 border border-slate-200/90 rounded-xl p-1 shadow-2xs">
-              <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-500">Period</span>
-              <label class="group flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200/80 rounded-lg cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition" title="Click to pick custom Start Date">
-                <span class="text-[11px] font-semibold uppercase text-slate-400">Start</span>
-                <span id="summary-start-display" class="font-mono text-xs font-bold text-slate-900 tabular-nums">1-Dec-2026</span>
-                <input type="date" id="summary-from-date" onchange="handleCustomDateChange()" class="sr-only" />
-              </label>
-              <span class="px-1.5 text-slate-400 font-medium">—</span>
-              <label class="group flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200/80 rounded-lg cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition" title="Click to pick custom End Date">
-                <span class="text-[11px] font-semibold uppercase text-slate-400">End</span>
-                <span id="summary-end-display" class="font-mono text-xs font-bold text-slate-900 tabular-nums">31-Dec-2026</span>
-                <input type="date" id="summary-to-date" onchange="handleCustomDateChange()" class="sr-only" />
-              </label>
+          <!-- Right: Desired Date Range Inputs + Quick Presets + Export PDF -->
+          <div class="flex flex-wrap items-center gap-2.5 no-print">
+            <div class="inline-flex flex-wrap items-center bg-slate-50 border border-slate-200/90 rounded-xl p-1 gap-1.5 shadow-2xs">
+              <span class="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Date Range</span>
+              <div class="flex items-center gap-1.5 bg-white border border-slate-200/80 rounded-lg px-2.5 py-1">
+                <label for="summary-from-date" class="text-[11px] font-semibold uppercase text-slate-400">From</label>
+                <input type="date" id="summary-from-date" onchange="handleCustomDateChange()" class="font-mono text-xs font-bold text-slate-900 bg-transparent focus:outline-none cursor-pointer" />
+              </div>
+              <span class="text-slate-400 font-medium">—</span>
+              <div class="flex items-center gap-1.5 bg-white border border-slate-200/80 rounded-lg px-2.5 py-1">
+                <label for="summary-to-date" class="text-[11px] font-semibold uppercase text-slate-400">To</label>
+                <input type="date" id="summary-to-date" onchange="handleCustomDateChange()" class="font-mono text-xs font-bold text-slate-900 bg-transparent focus:outline-none cursor-pointer" />
+              </div>
             </div>
 
-            <div class="flex items-center gap-1.5 no-print">
+            <div class="flex items-center gap-1.5">
               <button type="button" onclick="setSummaryToCurrentMonth()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 transition cursor-pointer">
                 This Month
               </button>
               <button type="button" onclick="setSummaryAllTime()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 transition cursor-pointer">
                 All Time
               </button>
+              <button type="button" onclick="exportSummaryPDF()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition cursor-pointer" title="Print or Save Summary as PDF">
+                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+                </svg>
+                Export PDF
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- 2. Financial Overview Grid (Exact 3-Column Structure: Description | Amount | Available Cash as of Today) -->
+        <!-- 2. Financial Overview Grid (Description | Amount | Available Cash Balance) -->
         <div class="rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
           <div class="grid grid-cols-1 md:grid-cols-12">
             <!-- Left & Middle Columns (8 cols on md+): Description | Amount -->
@@ -493,13 +517,13 @@
                       (0)
                     </td>
                   </tr>
-                  <!-- Row 4: Closing Balance (Highlighted Footer Row) -->
-                  <tr class="bg-slate-50/90 border-t-2 border-slate-200">
+                  <!-- Row 4: Closing Balance (Highlighted Summary Strip) -->
+                  <tr class="bg-slate-50/90 border-t border-slate-200">
                     <td class="py-4 px-5 font-extrabold text-slate-900 flex items-center gap-2.5">
                       <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
                       Closing Balance
                     </td>
-                    <td id="sum-closing-val" class="py-4 px-5 text-right font-mono font-extrabold text-slate-900 tabular-nums text-base">
+                    <td id="sum-closing-val" class="py-4 px-5 text-right font-mono font-extrabold text-indigo-700 tabular-nums text-base">
                       0
                     </td>
                   </tr>
@@ -507,7 +531,7 @@
               </table>
             </div>
 
-            <!-- Right Column (4 cols on md+, vertically merged across the 4 rows): Available Cash as of Today -->
+            <!-- Right Column (4 cols on md+, vertically merged across the 4 rows): Available Cash Balance -->
             <div class="md:col-span-4 hero-cash-surface flex flex-col justify-between p-6 text-center">
               <div class="flex items-center justify-center gap-1.5">
                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700">
@@ -515,8 +539,8 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
                   </svg>
                 </span>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  Available Cash as of Today
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  Available Cash Balance
                 </span>
               </div>
 
@@ -525,7 +549,7 @@
                   0
                 </div>
                 <p class="text-[11px] font-medium text-emerald-700 mt-1.5">
-                  Cumulative net cash balance
+                  Sum of all ledger entries (all dates)
                 </p>
               </div>
 
@@ -541,7 +565,24 @@
           </div>
         </div>
 
-        <!-- 3. Transactions Detail Section -->
+        <!-- 3. Cumulative Balance Graph (All Historical Data) -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/40 p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight">Cumulative Cash Balance Trend (All Entries)</h2>
+              <p class="text-xs text-slate-500">Running net balance progression across all recorded dates</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-mono tabular-nums">
+              <span class="text-slate-500">Peak: <strong id="chart-peak-val" class="text-emerald-700">0</strong></span>
+              <span class="text-slate-500">Current: <strong id="chart-latest-val" class="text-indigo-700">0</strong></span>
+            </div>
+          </div>
+          <div id="cumulative-chart-container" class="w-full h-56 bg-white rounded-xl border border-slate-200/80 p-3 flex items-center justify-center overflow-hidden">
+            <!-- Responsive SVG Cumulative Balance Chart rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- 4. Transactions Detail Section -->
         <div class="space-y-3 pt-1">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -634,7 +675,7 @@
           </div>
           <div class="text-slate-400 font-serif italic font-bold px-1 select-none">fx</div>
           <div id="sheet-formula-preview" class="flex-1 font-mono text-slate-600 truncate px-2.5 py-1 bg-white border border-slate-200/70 rounded-lg">
-            Select any cell to edit inline, or type in the bottom row to add a new transaction
+            Type in the highlighted top row (+) to add a new transaction, or click any cell below to edit inline
           </div>
           <div class="hidden md:flex items-center gap-3 pr-1 text-xs font-mono tabular-nums">
             <span class="text-slate-500">Sheet Net: <strong id="sheet-net-total" class="text-slate-900">0</strong></span>
@@ -665,7 +706,7 @@
               </tr>
             </thead>
             <tbody id="ledger-sheet-body">
-              <!-- Populated dynamically with existing rows + blank inline entry row -->
+              <!-- Populated dynamically with top entry row + existing rows -->
             </tbody>
           </table>
         </div>
@@ -791,7 +832,7 @@
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-4 mt-auto no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <p>LedgerFlow &bull; Live Shared Online Financial & Donor Ledger (GitHub + Supabase)</p>
+      <p>Zakwan Health Care - Ledger &bull; Live Shared Online Financial & Donor Ledger</p>
       <p>Synced in real time across devices &bull; Use <strong class="text-slate-700">Backup JSON</strong> anytime for offline snapshots</p>
     </div>
   </footer>
@@ -815,9 +856,6 @@
 
     let supabase = null;
     let isCloudConnected = false;
-    let donorsLoaded = false;
-    let ledgerLoaded = false;
-    let isSeeding = false;
 
     let state = {
       donors: [],
@@ -857,49 +895,6 @@
       }
     }
 
-    /**
-     * Generate realistic seed data matching the spreadsheet layout
-     */
-    function getSeedData() {
-      const donors = [
-        { id: 'd-01', name: 'Mrs Munir', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-02', name: 'Rehan Rasheed sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-03', name: 'Israr Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-04', name: 'Tahir Latif Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-05', name: 'Maqbool Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-06', name: 'Ahmed Hassan Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-07', name: 'Abdullah Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-08', name: 'Rathore Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-09', name: 'Zakir sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-10', name: 'Sami Ullah Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-11', name: 'Aqib Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-12', name: 'Rent Payment', phone: '', email: '', category: 'Vendor / Payee', notes: 'Monthly office/facility rent expense' },
-        { id: 'd-13', name: 'Aqeel Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-14', name: 'Salman Sb', phone: '', email: '', category: 'Individual Donor', notes: '' },
-        { id: 'd-15', name: 'Electricity Bill', phone: '', email: '', category: 'Vendor / Payee', notes: 'Monthly utility bill' },
-        { id: 'd-16', name: 'Ashraf Patel Sb', phone: '', email: '', category: 'Individual Donor', notes: '' }
-      ];
-
-      const ledger = [
-        { id: 'tx-01', donorId: 'd-01', amount: 15000, date: '2026-11-18', remarks: 'Monthly Contribution', order: 1 },
-        { id: 'tx-02', donorId: 'd-02', amount: 1000, date: '2026-11-18', remarks: 'General Donation', order: 2 },
-        { id: 'tx-03', donorId: 'd-03', amount: 3000, date: '2026-11-18', remarks: 'General Donation', order: 3 },
-        { id: 'tx-04', donorId: 'd-04', amount: 1000, date: '2026-11-21', remarks: 'Monthly Contribution', order: 4 },
-        { id: 'tx-05', donorId: 'd-05', amount: 500, date: '2026-11-21', remarks: 'General Donation', order: 5 },
-        { id: 'tx-06', donorId: 'd-06', amount: 1000, date: '2026-11-22', remarks: 'General Donation', order: 6 },
-        { id: 'tx-07', donorId: 'd-07', amount: 47153, date: '2026-11-22', remarks: 'Special Welfare Fund', order: 7 },
-        { id: 'tx-08', donorId: 'd-08', amount: 500, date: '2026-11-26', remarks: 'General Donation', order: 8 },
-        { id: 'tx-09', donorId: 'd-12', amount: -6000, date: '2026-11-28', remarks: 'November Rent Outflow', order: 9 },
-        { id: 'tx-10', donorId: 'd-14', amount: 1000, date: '2026-12-01', remarks: 'December Contribution', order: 10 },
-        { id: 'tx-11', donorId: 'd-15', amount: -2273, date: '2026-12-05', remarks: 'Electricity Utility Bill', order: 11 },
-        { id: 'tx-12', donorId: 'd-16', amount: 2000, date: '2026-12-06', remarks: 'December Contribution', order: 12 },
-        { id: 'tx-13', donorId: 'd-13', amount: 14000, date: '2026-12-06', remarks: 'Monthly Welfare Support', order: 13 },
-        { id: 'tx-14', donorId: 'd-12', amount: -13000, date: '2026-12-06', remarks: 'Facility & Operations Expense', order: 14 }
-      ];
-
-      return { donors, ledger };
-    }
-
     function mapLedgerRowFromDB(row) {
       return {
         id: row.id,
@@ -935,8 +930,6 @@
 
       state.donors = donorsRes.data || [];
       state.ledger = (ledgerRes.data || []).map(mapLedgerRowFromDB);
-      donorsLoaded = true;
-      ledgerLoaded = true;
 
       if (settingsRes.data && settingsRes.data.currency) {
         state.settings.currency = settingsRes.data.currency;
@@ -944,19 +937,6 @@
         const selMobile = document.getElementById('currency-select-mobile');
         if (selDesktop) selDesktop.value = state.settings.currency;
         if (selMobile) selMobile.value = state.settings.currency;
-      }
-
-      if (state.donors.length === 0 && state.ledger.length === 0 && !isSeeding) {
-        isSeeding = true;
-        try {
-          const seed = getSeedData();
-          await supabase.from('donors').insert(seed.donors);
-          await supabase.from('ledger').insert(seed.ledger.map(mapLedgerRowToDB));
-          state.donors = seed.donors;
-          state.ledger = seed.ledger;
-        } finally {
-          isSeeding = false;
-        }
       }
 
       renderAll();
@@ -967,9 +947,6 @@
      */
     async function initCloudSync() {
       if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
-        const seed = getSeedData();
-        state.donors = seed.donors;
-        state.ledger = seed.ledger;
         updateSyncBadge('setup', 'Demo Mode (Add Key)');
         renderAll();
         return;
@@ -1001,9 +978,6 @@
           });
       } catch (err) {
         console.error('Supabase initialization failed:', err);
-        const seed = getSeedData();
-        state.donors = seed.donors;
-        state.ledger = seed.ledger;
         updateSyncBadge('error', 'Supabase Connection Error');
         showToast('Could not connect to Supabase. Check URL, Key, and SQL tables.', 'error');
         renderAll();
@@ -1264,9 +1238,6 @@
     function setSummaryAllTime() {
       document.getElementById('summary-from-date').value = '';
       document.getElementById('summary-to-date').value = '';
-      const badge = document.getElementById('summary-custom-badge');
-      badge.classList.remove('hidden');
-      badge.textContent = 'All Time Range';
       renderSummary();
     }
 
@@ -1279,7 +1250,6 @@
 
       document.getElementById('summary-from-date').value = toLocalISO(firstDay);
       document.getElementById('summary-to-date').value = toLocalISO(lastDay);
-      document.getElementById('summary-custom-badge').classList.add('hidden');
       renderSummary();
     }
 
@@ -1291,10 +1261,17 @@
         document.getElementById('summary-year-select').value = String(parseInt(y, 10));
         document.getElementById('summary-month-select').value = String(parseInt(m, 10) - 1);
       }
-      const badge = document.getElementById('summary-custom-badge');
-      badge.textContent = 'Custom Range';
-      badge.classList.remove('hidden');
       renderSummary();
+    }
+
+    function exportSummaryPDF() {
+      const data = getSummaryData();
+      const periodText = `${formatPeriodDateDisplay(data.fromDate)} to ${formatPeriodDateDisplay(data.toDate)}`;
+      const subtitleEl = document.getElementById('print-period-subtitle');
+      const genDateEl = document.getElementById('print-generated-date');
+      if (subtitleEl) subtitleEl.textContent = `Financial Summary Statement (${periodText})`;
+      if (genDateEl) genDateEl.textContent = formatPeriodDateDisplay(getTodayISO());
+      window.print();
     }
 
     function toLocalISO(dateObj) {
@@ -1307,22 +1284,31 @@
     function getSummaryData() {
       const fromDate = document.getElementById('summary-from-date').value;
       const toDate = document.getElementById('summary-to-date').value;
-      const todayISO = getTodayISO();
 
-      const sortedLedger = [...state.ledger].sort((a, b) => a.date.localeCompare(b.date));
+      const sortedLedger = [...state.ledger].sort((a, b) => {
+        const dateCmp = a.date.localeCompare(b.date);
+        if (dateCmp !== 0) return dateCmp;
+        return (Number(a.order) || 0) - (Number(b.order) || 0);
+      });
 
       let openingBalance = 0;
       let inflows = 0;
       let outflows = 0;
-      let availableCashToday = 0;
+      let availableCashAllEntries = 0;
       const periodTransactions = [];
+      const cumulativePoints = [];
 
       sortedLedger.forEach(tx => {
         const signedAmt = Number(tx.amount) || 0;
 
-        if (tx.date <= todayISO) {
-          availableCashToday += signedAmt;
-        }
+        // Sum of ALL entries irrespective of date
+        availableCashAllEntries += signedAmt;
+        cumulativePoints.push({
+          date: tx.date,
+          balance: availableCashAllEntries,
+          name: getDonorName(tx.donorId),
+          amount: signedAmt
+        });
 
         if (fromDate && tx.date < fromDate) {
           openingBalance += signedAmt;
@@ -1345,23 +1331,124 @@
         inflows,
         outflows,
         closingBalance,
-        availableCashToday,
-        periodTransactions
+        availableCashAllEntries,
+        periodTransactions,
+        cumulativePoints
       };
+    }
+
+    function renderCumulativeChart(points) {
+      const container = document.getElementById('cumulative-chart-container');
+      const peakEl = document.getElementById('chart-peak-val');
+      const latestEl = document.getElementById('chart-latest-val');
+      if (!container) return;
+
+      if (!points || points.length === 0) {
+        if (peakEl) peakEl.textContent = '0';
+        if (latestEl) latestEl.textContent = '0';
+        container.innerHTML = `<p class="text-xs text-slate-400">No ledger entries yet to plot cumulative balance trend.</p>`;
+        return;
+      }
+
+      // Group by date so multiple entries on the same day plot cleanly as end-of-day cumulative balance
+      const dailyMap = new Map();
+      points.forEach(pt => {
+        dailyMap.set(pt.date, pt.balance);
+      });
+      const series = Array.from(dailyMap.entries()).map(([date, balance]) => ({ date, balance }));
+
+      const balances = series.map(s => s.balance);
+      const maxBal = Math.max(...balances);
+      const minBal = Math.min(...balances, 0);
+      const latestBal = balances[balances.length - 1];
+
+      if (peakEl) peakEl.textContent = formatAccountingNumber(maxBal);
+      if (latestEl) latestEl.textContent = formatAccountingNumber(latestBal);
+
+      const width = 860;
+      const height = 190;
+      const padLeft = 64;
+      const padRight = 24;
+      const padTop = 18;
+      const padBottom = 28;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+      const range = Math.max(maxBal - minBal, 1);
+
+      const coords = series.map((pt, idx) => {
+        const x = series.length === 1
+          ? padLeft + plotW / 2
+          : padLeft + (idx / (series.length - 1)) * plotW;
+        const y = padTop + plotH - ((pt.balance - minBal) / range) * plotH;
+        return { x, y, date: pt.date, balance: pt.balance };
+      });
+
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+      const areaPath = coords.length > 1
+        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+        : '';
+
+      // 3 horizontal grid lines (Top, Mid, Bottom)
+      const gridLevels = [maxBal, minBal + range / 2, minBal];
+      const gridSVG = gridLevels.map(val => {
+        const y = padTop + plotH - ((val - minBal) / range) * plotH;
+        return `
+          <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1" />
+          <text x="${padLeft - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10" font-family="JetBrains Mono, monospace">${formatAccountingNumber(Math.round(val))}</text>
+        `;
+      }).join('');
+
+      // X-axis date labels (First, Middle, Last)
+      const labelIndices = series.length === 1
+        ? [0]
+        : series.length === 2
+          ? [0, 1]
+          : [0, Math.floor((series.length - 1) / 2), series.length - 1];
+
+      const xLabelsSVG = labelIndices.map(idx => {
+        const c = coords[idx];
+        return `<text x="${c.x.toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="#64748b" font-size="10" font-family="JetBrains Mono, monospace">${formatPeriodDateDisplay(c.date)}</text>`;
+      }).join('');
+
+      const dotsSVG = coords.map(c => `
+        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${series.length > 60 ? 2.2 : 3.5}" fill="#4f46e5" stroke="#ffffff" stroke-width="1.2">
+          <title>${formatPeriodDateDisplay(c.date)}: ${formatAccountingNumber(c.balance)}</title>
+        </circle>
+      `).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="cumBalanceGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          ${gridSVG}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#cumBalanceGrad)" />` : ''}
+          ${coords.length > 1 ? `<path d="${linePath}" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+          ${dotsSVG}
+          ${xLabelsSVG}
+        </svg>
+      `;
     }
 
     function renderSummary() {
       populateSummaryYearDropdown();
       const data = getSummaryData();
 
-      document.getElementById('summary-start-display').textContent = formatPeriodDateDisplay(data.fromDate);
-      document.getElementById('summary-end-display').textContent = formatPeriodDateDisplay(data.toDate);
+      const periodLabel = document.getElementById('summary-period-print-label');
+      if (periodLabel) {
+        periodLabel.textContent = `${formatPeriodDateDisplay(data.fromDate)} to ${formatPeriodDateDisplay(data.toDate)}`;
+      }
 
       document.getElementById('sum-opening-val').textContent = formatAccountingNumber(data.openingBalance);
       document.getElementById('sum-inflows-val').textContent = formatAccountingNumber(data.inflows);
       document.getElementById('sum-outflows-val').textContent = formatAccountingNumber(-data.outflows, true);
       document.getElementById('sum-closing-val').textContent = formatAccountingNumber(data.closingBalance);
-      document.getElementById('sum-available-cash-val').textContent = formatAccountingNumber(data.availableCashToday);
+      document.getElementById('sum-available-cash-val').textContent = formatAccountingNumber(data.availableCashAllEntries);
+
+      renderCumulativeChart(data.cumulativePoints);
 
       const countPill = document.getElementById('summary-tx-count-pill');
       if (countPill) {
@@ -1482,10 +1569,81 @@
       document.getElementById('sheet-net-total').textContent = formatMoney(totalIn - totalOut);
 
       const tbody = document.getElementById('ledger-sheet-body');
-      let rowsHTML = '';
+      const topEntryRowNum = 2;
+      const defaultTodayDisplay = formatDateDisplay(getTodayISO());
+
+      // Top inline entry row (Row 2) so user never has to scroll to the bottom
+      let rowsHTML = `
+        <tr id="sheet-new-entry-row" data-row-num="${topEntryRowNum}" class="h-11 bg-indigo-50/45 border-b-2 border-indigo-200/80">
+          <td class="sheet-row-num font-mono font-bold text-indigo-600 bg-indigo-50" title="New Entry Row">+</td>
+
+          <td class="sheet-cell px-2 py-1 bg-indigo-50/30">
+            <select
+              id="new-row-donor"
+              aria-label="New Entry Donor Name"
+              onfocus="setActiveCell(${topEntryRowNum}, 'A', 'Select Donor from Master...')"
+              onchange="this.classList.toggle('sheet-pill-empty', !this.value)"
+              class="sheet-pill-select sheet-pill-empty"
+            >
+              ${buildDonorOptionsHTML('', '+ Select Name...')}
+            </select>
+          </td>
+
+          <td class="sheet-cell p-0 bg-indigo-50/30">
+            <input
+              type="text"
+              inputmode="decimal"
+              id="new-row-amount"
+              aria-label="New Entry Amount"
+              placeholder="0 (or -6000)"
+              onfocus="setActiveCell(${topEntryRowNum}, 'B', this.value)"
+              onkeydown="handleNewRowKeydown(event)"
+              class="sheet-input text-right font-mono font-semibold tabular-nums placeholder:text-slate-400 placeholder:font-normal"
+            />
+          </td>
+
+          <td class="sheet-cell p-0 bg-indigo-50/30">
+            <input
+              type="text"
+              id="new-row-date"
+              aria-label="New Entry Date"
+              value="${defaultTodayDisplay}"
+              placeholder="DD/MM/YYYY"
+              onfocus="this.select(); setActiveCell(${topEntryRowNum}, 'C', this.value)"
+              onkeydown="handleNewRowKeydown(event)"
+              class="sheet-input text-right font-mono text-xs text-slate-700 tabular-nums"
+            />
+          </td>
+
+          <td class="sheet-cell p-0 bg-indigo-50/30">
+            <input
+              type="text"
+              id="new-row-remarks"
+              aria-label="New Entry Remarks"
+              placeholder="Remarks (Press Enter to save)"
+              onfocus="setActiveCell(${topEntryRowNum}, 'D', this.value)"
+              onkeydown="handleNewRowKeydown(event)"
+              class="sheet-input text-slate-700 placeholder:text-slate-400"
+            />
+          </td>
+
+          <td class="sheet-cell text-center p-0 bg-indigo-50/50">
+            <button
+              type="button"
+              onclick="commitNewRow()"
+              class="w-full h-10 flex items-center justify-center text-indigo-600 hover:bg-indigo-600 hover:text-white transition cursor-pointer"
+              title="Add row (Enter)"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `;
 
       entries.forEach((tx, index) => {
-        const sheetRowNum = index + 2;
+        const sheetRowNum = index + 3;
         const donorName = getDonorName(tx.donorId);
         const signedAmt = Number(tx.amount) || 0;
         const isNegative = signedAmt < 0;
@@ -1565,78 +1723,6 @@
           </tr>
         `;
       });
-
-      const nextRowNum = entries.length + 2;
-      const defaultTodayDisplay = formatDateDisplay(getTodayISO());
-
-      rowsHTML += `
-        <tr id="sheet-new-entry-row" data-row-num="${nextRowNum}" class="h-11 bg-indigo-50/30">
-          <td class="sheet-row-num font-mono font-bold text-indigo-600" title="New Entry Row">+</td>
-
-          <td class="sheet-cell px-2 py-1 bg-indigo-50/20">
-            <select
-              id="new-row-donor"
-              aria-label="New Entry Donor Name"
-              onfocus="setActiveCell(${nextRowNum}, 'A', 'Select Donor from Master...')"
-              onchange="this.classList.toggle('sheet-pill-empty', !this.value)"
-              class="sheet-pill-select sheet-pill-empty"
-            >
-              ${buildDonorOptionsHTML('', '+ Select Name...')}
-            </select>
-          </td>
-
-          <td class="sheet-cell p-0 bg-indigo-50/20">
-            <input
-              type="text"
-              inputmode="decimal"
-              id="new-row-amount"
-              aria-label="New Entry Amount"
-              placeholder="0 (or -6000)"
-              onfocus="setActiveCell(${nextRowNum}, 'B', this.value)"
-              onkeydown="handleNewRowKeydown(event)"
-              class="sheet-input text-right font-mono font-semibold tabular-nums placeholder:text-slate-400 placeholder:font-normal"
-            />
-          </td>
-
-          <td class="sheet-cell p-0 bg-indigo-50/20">
-            <input
-              type="text"
-              id="new-row-date"
-              aria-label="New Entry Date"
-              value="${defaultTodayDisplay}"
-              placeholder="DD/MM/YYYY"
-              onfocus="this.select(); setActiveCell(${nextRowNum}, 'C', this.value)"
-              onkeydown="handleNewRowKeydown(event)"
-              class="sheet-input text-right font-mono text-xs text-slate-700 tabular-nums"
-            />
-          </td>
-
-          <td class="sheet-cell p-0 bg-indigo-50/20">
-            <input
-              type="text"
-              id="new-row-remarks"
-              aria-label="New Entry Remarks"
-              placeholder="Remarks (Press Enter to save)"
-              onfocus="setActiveCell(${nextRowNum}, 'D', this.value)"
-              onkeydown="handleNewRowKeydown(event)"
-              class="sheet-input text-slate-700 placeholder:text-slate-400"
-            />
-          </td>
-
-          <td class="sheet-cell text-center p-0 bg-indigo-50/40">
-            <button
-              type="button"
-              onclick="commitNewRow()"
-              class="w-full h-10 flex items-center justify-center text-indigo-600 hover:bg-indigo-600 hover:text-white transition cursor-pointer"
-              title="Add row (Enter)"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-            </button>
-          </td>
-        </tr>
-      `;
 
       tbody.innerHTML = rowsHTML;
     }
@@ -2127,7 +2213,7 @@
 
     /**
      * =========================================================================
-     * PORTABILITY: CSV STATEMENT EXPORT & JSON BACKUP / RESTORE / RESET
+     * PORTABILITY: CSV STATEMENT EXPORT & JSON BACKUP / RESTORE
      * =========================================================================
      */
     function exportSummaryCSV() {
@@ -2255,35 +2341,6 @@
       reader.readAsText(file);
     }
 
-    function promptResetData() {
-      showConfirmModal(
-        'Reset to Sample Spreadsheet Data?',
-        'This will replace the current shared data with the sample Donor Master and Ledger entries.',
-        async () => {
-          const seed = getSeedData();
-          if (isCloudConnected && supabase) {
-            try {
-              await supabase.from('ledger').delete().neq('id', '');
-              await supabase.from('donors').delete().neq('id', '');
-              await supabase.from('donors').insert(seed.donors);
-              await supabase.from('ledger').insert(seed.ledger.map(mapLedgerRowToDB));
-            } catch (err) {
-              console.error('Reset Supabase error:', err);
-              showToast('Failed to reset Supabase data.', 'error');
-              return;
-            }
-          }
-          state.donors = seed.donors;
-          state.ledger = seed.ledger;
-          renderAll();
-          setSummaryToCurrentMonth();
-          showToast('Sample spreadsheet data loaded.');
-        },
-        'Load Sample Data',
-        false
-      );
-    }
-
     /**
      * Expose handlers globally for inline HTML event attributes
      */
@@ -2294,6 +2351,7 @@
       handleCustomDateChange,
       setSummaryToCurrentMonth,
       setSummaryAllTime,
+      exportSummaryPDF,
       focusNewEntryRow,
       openQuickDonorModal,
       closeQuickDonorModal,
@@ -2312,8 +2370,7 @@
       renderDonorTable,
       exportSummaryCSV,
       exportBackupJSON,
-      importBackupJSON,
-      promptResetData
+      importBackupJSON
     });
 
     /**
